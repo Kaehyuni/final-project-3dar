@@ -53,8 +53,9 @@ export async function buildBridgeAssistLibrary(publish, input = here) {
     'data:text/javascript;base64,' + Buffer.from(overlays.files.find(file => file.path === 'js/full-library.mjs').content).toString('base64')
   );
   for (const file of overlays.files) {
-    const binary=/^images\/study\/[a-z0-9-]+\.webp$/.test(file.path);
-    assert(binary||/^(?:js\/[a-z-]+\.(?:js|mjs|css)|data\/(?:study-images|bridgeassist-library)\/[a-zA-Z0-9.-]+\.json|assistant\.html|study\/(?:bridgeassist-library\/index|practice|conversation)\.html)$/.test(file.path),file.path);
+    const binary=/^images\/study\/[a-z0-9-]+\.webp$/.test(file.path)
+      || /^handouts\/topics\/(?:amount|old-(?:11|15|17|18)|chem-(?:ideal|hess|calorimetry))\.pdf$/.test(file.path);
+    assert(binary||/^(?:js\/[a-z-]+\.(?:js|mjs|css)|data\/(?:study-images|bridgeassist-library)\/[a-zA-Z0-9.-]+\.json|images\/study\/priority-[a-z0-9-]+\.svg|data\/handout-library\.json|(?:assistant|handouts)\.html|study\/(?:bridgeassist-library\/index|practice|conversation)\.html)$/.test(file.path),file.path);
     assert.equal(file.encoding??'utf8',binary?'base64':'utf8',file.path);
     const content=binary?Buffer.from(file.content,'base64'):file.content;
     assert.equal(digest(content), file.sha256, file.path);
