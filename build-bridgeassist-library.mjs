@@ -9,6 +9,7 @@ import {Readable} from 'node:stream';
 import {fileURLToPath, pathToFileURL} from 'node:url';
 import {createGunzip, gzipSync} from 'node:zlib';
 import {buildLearnerPrompts} from './build-learner-prompts.mjs';
+import {buildScienceBank} from './build-science-bank.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const expected = new Map([
@@ -62,6 +63,8 @@ export async function buildBridgeAssistLibrary(publish, input = here) {
     await mkdir(dirname(join(publish, file.path)), {recursive: true});
     await writeFile(join(publish, file.path), content);
   }
+  const scienceBank = await buildScienceBank(publish, join(input, 'science-bank.jsonl'));
+  console.log('Validated BridgeAssist science practice bank:', JSON.stringify(scienceBank));
   const archiveJob=[
     join(input,'build-tutoring-archive.mjs'),join(input,'tutoring-archive.jsonl.gz'),
     join(publish,'data','tutoring-archive','v1'),join(publish,'js','tutoring-archive.mjs')
