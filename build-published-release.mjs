@@ -114,6 +114,13 @@ console.log('Complete BioBridge release:',completed,'files;',totalBytes,'bytes; 
 if(!localRoot){
   const {buildBridgeAssistLibrary}=await import('./build-bridgeassist-library.mjs');
   await buildBridgeAssistLibrary(output);
+  const printed = JSON.parse(await readFile(join(output, 'data/handout-library.json'), 'utf8')).items;
+  const printedFiles = new Set(await readdir(join(output, 'handouts', 'topics')));
+  assert.equal(printed.length, 166, 'Expected the updated handout catalog');
+  for (const item of printed) {
+    const path = /^\/handouts\/topics\/([a-z0-9-]+\.pdf)$/.exec(item.guideUrl)?.[1];
+    assert(path && printedFiles.has(path), 'Missing published handout: ' + item.title);
+  }
   const packetPath = 'handouts/biobridge-course-reference.pdf';
   const revisedPacket = await readFile(join(here, packetPath));
   assert(revisedPacket.subarray(0, 5).toString() === '%PDF-', 'Invalid course reference PDF');

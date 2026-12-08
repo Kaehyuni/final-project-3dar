@@ -55,7 +55,7 @@ export async function buildBridgeAssistLibrary(publish, input = here) {
   );
   for (const file of overlays.files) {
     const binary=/^images\/study\/[a-z0-9-]+\.webp$/.test(file.path)
-      || /^handouts\/topics\/(?:amount|membrane-transport|translation|old-(?:11|15|17|18|48)|chem-(?:ideal|hess|calorimetry))\.pdf$/.test(file.path);
+      || /^handouts\/topics\/(?:acid-base-(?:concepts|naming)|amount|isotopes|membrane-transport|translation|old-(?:3|8|11|15|17|18|48)|chem-(?:ideal|hess|calorimetry))\.pdf$/.test(file.path);
     assert(binary||/^(?:js\/[a-z-]+\.(?:js|mjs|css)|data\/(?:study-images|bridgeassist-library)\/[a-zA-Z0-9.-]+\.json|images\/study\/priority-[a-z0-9-]+\.svg|data\/handout-library\.json|(?:assistant|handouts)\.html|study\/(?:bridgeassist-library\/index|practice|conversation)\.html)$/.test(file.path),file.path);
     assert.equal(file.encoding??'utf8',binary?'base64':'utf8',file.path);
     const content=binary?Buffer.from(file.content,'base64'):file.content;
