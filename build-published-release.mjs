@@ -114,5 +114,12 @@ console.log('Complete BioBridge release:',completed,'files;',totalBytes,'bytes; 
 if(!localRoot){
   const {buildBridgeAssistLibrary}=await import('./build-bridgeassist-library.mjs');
   await buildBridgeAssistLibrary(output);
+  const packetPath = 'handouts/biobridge-course-reference.pdf';
+  const revisedPacket = await readFile(join(here, packetPath));
+  assert(revisedPacket.subarray(0, 5).toString() === '%PDF-', 'Invalid course reference PDF');
+  await writeFile(join(output, packetPath), revisedPacket);
+  const packetEntry = evidence.find(entry => entry.path === packetPath);
+  assert(packetEntry, 'The course reference PDF must be in the release');
+  Object.assign(packetEntry, {sha1: sha1(revisedPacket), bytes: revisedPacket.length, origin: 'Updated course reference PDF in Git'});
   await writeFile('biobridge-build-evidence.json',JSON.stringify(evidence,null,2));
 }
