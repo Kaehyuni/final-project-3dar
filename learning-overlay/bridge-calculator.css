@@ -1,0 +1,63 @@
+#bridge-calculator {
+  position:fixed; z-index:30; display:flex; flex-direction:column;
+  width:21.5rem; overflow:hidden; border:1px solid #aec3dd; border-radius:16px;
+  color:#173457; background:white; box-shadow:0 9px 28px #112f5729,0 2px 6px #112f5714;
+  font-size:.86rem; line-height:1.4; overflow-wrap:anywhere;
+}
+#bridge-calculator[hidden], #bridge-calculator [hidden], #bridge-calc-result:empty { display:none; }
+#bridge-calculator.minimized { width:15rem; }
+#bridge-calculator :is(input,button,select) {
+  margin:0; border-radius:9px; border:1px solid #becfe3; color:inherit;
+  background:white; font:inherit; min-width:0; min-height:40px;
+}
+#bridge-calculator :is(input,button,select):focus-visible { outline:2px solid #215ca6; outline-offset:1px; }
+#bridge-calculator .calculator-head {
+  display:flex; align-items:center; margin:0; gap:0; flex:none; background:#eaf2fd;
+  padding:2px 4px; border-bottom:1px solid #d2deed;
+}
+#bridge-calculator .calculator-head button {
+  background:transparent; border:0; font-size:1.35rem; width:40px; padding:0; font-weight:500;
+}
+#bridge-calculator .calculator-head .bridge-calc-grip {
+  flex:1; display:flex; align-items:center; gap:8px; padding:0 8px; touch-action:none;
+  user-select:none; -webkit-user-select:none; cursor:grab; font-weight:700; font-size:.95rem;
+}
+#bridge-calculator .bridge-calc-grip::before {
+  content:''; width:12px; height:18px; flex:none;
+  background:radial-gradient(circle,#557499 1.35px,transparent 1.6px) 0 0/6px 6px;
+}
+#bridge-calculator .calculator-head .bridge-calc-grip:active { cursor:grabbing; }
+#bridge-calc-body {
+  display:grid; grid-template-columns:minmax(0,1fr); gap:10px; min-height:0;
+  padding:12px; margin:0; overflow:auto; overscroll-behavior:contain;
+}
+#bridge-calculator label { display:grid; gap:4px; font-size:.75rem; font-weight:700; min-width:0; }
+#bridge-calculator input, #bridge-calculator select { width:100%; font-size:1rem; font-weight:500; padding:5px 8px; }
+#bridge-calculator select { font-size:.83rem; padding:4px; }
+#bridge-calculator .bridge-calc-options { display:grid; grid-template-columns:1fr 1.14fr; gap:8px; }
+#bridge-calculator .calculator-preview { max-height:4rem; overflow:auto; border-radius:8px; }
+#bridge-calculator .calculator-keys { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:5px; }
+#bridge-calculator .calculator-keys button { font-size:1rem; padding:2px; font-weight:600; }
+#bridge-calculator .calculator-keys :is(:nth-child(5n),:nth-child(5n+4),:nth-child(n+21),:nth-child(18)) {
+  background:#f0f6fd; color:#113f75; border-color:#d4e2f3;
+}
+#bridge-calculator .calculator-keys button:last-child { font-size:.75rem; color:#8b2c25; background:#fcf2ef; border-color:#efd8d3; }
+#bridge-calculator button[type=submit] { font-weight:700; background:#003385; color:white; border-color:#003385; }
+#bridge-calculator button:not(.bridge-calc-grip):is(:active,:hover) { filter:brightness(.94); }
+#bridge-calculator .calculator-head button:not(.bridge-calc-grip):hover { background:#d8e6f9; }
+#bridge-calc-result { background:#f0f6fd; border-radius:9px; padding:10px; }
+#bridge-calc-result .math-answer { font-size:1.14rem; line-height:1.35; margin:0; font-variant-numeric:tabular-nums; }
+#bridge-calc-result [role=alert] { margin:0; color:#87251e; }
+#bridge-calc-result .assistant-study-steps { margin:6px 0 0; padding-left:1.3rem; font-size:.8rem; }
+#bridge-calc-result .study-interactive { padding:6px; margin:10px 0 0; overflow:auto; }
+#bridge-calc-result svg { width:100%; height:auto; }
+#bridge-calc-result summary { cursor:pointer; }
+#bridge-calc-result table { margin:0; width:100%; table-layout:fixed; }
+@media (max-width:600px) {
+  #bridge-calculator { width:19rem; border-radius:13px; }
+  #bridge-calc-body { grid-template-columns:minmax(0,1fr) auto; padding:8px; gap:6px; }
+  #bridge-calc-body > div { grid-column:1 / -1; }
+  #bridge-calculator #bridge-calc-body > label { display:block; font-size:0; }
+  #bridge-calculator button[type=submit] { grid-area:1 / 2; padding:0 10px; font-size:.8rem; }
+  #bridge-calculator .calculator-keys { gap:3px; }
+}

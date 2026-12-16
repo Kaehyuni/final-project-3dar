@@ -1,0 +1,362 @@
+.bridge-practice-page { max-width: 74rem; margin: auto; padding: 1.2rem; color: #132947; font: 1rem/1.55 system-ui, sans-serif; }
+.bridge-practice-page h1 { line-height: 1.15; }
+.bridge-practice-page nav, .bridge-learning-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .65rem; }
+.bridge-practice-page label { display: block; font-weight: 650; }
+.bridge-practice-page input { display: block; box-sizing: border-box; margin: .35rem 0 .6rem; padding: .6rem; width: min(100%, 37rem); font: inherit; border: 1px solid #496486; border-radius: .35rem; }
+.bridge-practice-page button, .bridge-learning button { color: #142e55; background: #f0f6ff; border: 1px solid #496486; border-radius: .35rem; padding: .6rem .8rem; min-height: 44px; font: inherit; cursor: pointer; }
+.bridge-practice-page form button { margin: 0 .6rem .4rem 0; }
+.bridge-practice-page :focus-visible, .bridge-learning :focus-visible { outline: 3px solid #145cbd; outline-offset: 3px; }
+.bridge-learning-grid { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%, 20rem),1fr)); gap: .9rem; margin-bottom: 1.2rem; }
+.bridge-learning-card { border: 1px solid #8094b0; background: #f8fbff; border-radius: .5rem; padding: .8rem; overflow-wrap: anywhere; }
+.bridge-learning-card h2 { font-size: 1.04rem; }
+.bridge-learning-card summary { cursor: pointer; padding: .55rem 0; }
+.bridge-learning-card [aria-pressed="true"] { color: white; background: #003385; }
+.bridge-learning-topic { color: #003385; font-weight: 700; }
+dialog.bridge-learning { max-width: 33rem; width: calc(100% - 3rem); box-sizing: border-box; color:#132947; background:white; border: 1px solid #496486; border-radius: .6rem; padding: 1.2rem; font: 1rem/1.5 system-ui, sans-serif; }
+.bridge-learning::backdrop { background: rgb(14 31 54 / .58); }
+.bridge-learning h2 { margin-top: 0; }
+.bridge-learning-actions[hidden] { display:none; }
+.bridge-practice-link { align-self:center; font-size: inherit; }
+.bridge-reader label { display: block; font-weight: 650; margin-top:.35rem; }
+.bridge-reader textarea { display:block; box-sizing:border-box; width:100%; padding:.6rem; margin:.35rem 0 .75rem; font:inherit; }
+.bridge-reader input[type="file"] { max-width:100%; }
+.bridge-reader input[type="number"] { width:5rem; margin-right:.3rem; font:inherit; }
+.bridge-reader input[type="number"] ~ button { margin-left:.65rem; }
+
+/* Attachments stay in the existing chat composer. */
+#workspace-assistant .chat-actions button.bridge-attachment-plus {
+  display:grid; place-items:center; padding:0; height:44px; width:44px; flex:0 0 44px;
+  border:1px solid #c6d5e8; border-radius:50%; background:#f1f6fd;
+  color:#003385; font:600 1.55rem/1 system-ui,sans-serif; cursor:pointer;
+}
+.chat-form.bridge-file-drop { outline:3px dashed #2161b8; outline-offset:3px; }
+.bridge-reader { min-width:0; }
+.bridge-reader :focus-visible,.chat-form .bridge-attachment-plus:focus-visible { outline:3px solid #145cbd; outline-offset:2px; }
+.bridge-attachment-card { display:flex; align-items:center; gap:.25rem; max-width:100%; margin:.25rem 0; }
+.bridge-attachment-card[hidden],.bridge-reader [hidden],.chat-form #bridge-reader-file { display:none!important; }
+.bridge-attachment-card button,.bridge-reader .bridge-learning-actions button,.bridge-reader #bridge-reader-page ~ button {
+  min-height:44px; color:#142e55; background:#f0f6ff; border:1px solid #98aecb;
+  border-radius:.7rem; padding:.35rem .65rem; font:inherit; cursor:pointer;
+}
+.bridge-attachment-card button:last-child { min-width:44px; }
+.bridge-attachment-tile { display:flex; align-items:center; gap:.5rem; min-width:0; }
+.bridge-attachment-tile img { width:40px; height:40px; object-fit:contain; background:white; border-radius:.35rem; flex:0 0 auto; }
+.bridge-attachment-name { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.bridge-attachment-badge { font-size:.82rem; font-weight:700; }
+.bridge-attachment-status { font-size:.85rem; margin:.2rem 0; }
+.bridge-attachment-status:empty { display:none; }
+#bridge-attachment-review { max-height:min(43dvh,24rem); overflow:auto; overflow-wrap:anywhere; font-size:.9rem; padding:.55rem; border:1px solid #98aecb; border-radius:.6rem; }
+#bridge-attachment-review p { margin:.35rem 0; }
+#bridge-attachment-review .bridge-attachment-image { display:block; max-width:100%; max-height:12rem; object-fit:contain; margin:auto; }
+#workspace-assistant .chat-form #bridge-reader-text { min-height:5rem; max-height:12rem; margin-bottom:.35rem; }
+
+/* Keep the composer, review and shortcuts reachable on small screens. */
+#workspace-assistant .assistant-body:has(.bridge-reader) {
+  grid-template-rows: max-content max-content minmax(0,1fr) minmax(0,auto) max-content;
+}
+#workspace-assistant .chat-form:has(.bridge-reader) { overflow-y:auto; min-height:0; }
+#bridge-attachment-review label { font-size:.85rem; }
+#workspace-assistant .chat-message .bridge-sent-link {
+  display:block; max-width:100%; margin:.4rem 0 .65rem; padding:0; overflow:hidden;
+  border:1px solid #bdcfe6; background:white; border-radius:.65rem; cursor:zoom-in;
+}
+.bridge-sent-image { display:block; max-width:100%; max-height:12rem; object-fit:contain; }
+.bridge-photo-dialog,.bridge-study-sheet {
+  background:white; color:#142e55; border:none; border-radius:1.1rem;
+  max-height:92dvh; padding:1rem; box-shadow:0 1rem 4rem #071c4036;
+}
+.bridge-photo-dialog::backdrop,.bridge-study-sheet::backdrop { background:#091d40a6; }
+.bridge-photo-dialog img { display:block; max-width:100%; max-height:76dvh; margin:auto; object-fit:contain; }
+.bridge-photo-dialog button,.bridge-study-sheet button {
+  display:block; min-height:44px; margin-left:auto; padding:0 .75rem; border:none;
+  background:transparent; color:#003385; font-weight:700; cursor:pointer;
+}
+:is(#workspace-assistant,.bridge-learning-card) .bridge-worked { margin:1rem 0; line-height:1.55; overflow-wrap:anywhere; }
+:is(#workspace-assistant,.bridge-learning-card) .bridge-worked h4 { font-size:1.1rem; margin:.5rem 0; }
+:is(#workspace-assistant,.bridge-learning-card) .bridge-worked ol { padding-left:1.4rem; margin:.75rem 0; }
+:is(#workspace-assistant,.bridge-learning-card) .bridge-worked li { padding-left:.2rem; margin:.9rem 0; }
+:is(#workspace-assistant,.bridge-learning-card) .bridge-worked li::marker { font-weight:700; color:#285188; }
+:is(#workspace-assistant,.bridge-learning-card) .bridge-worked li p { margin:.25rem 0; }
+/* The whole denominator owns the bar so it follows the factor when flipped. */
+:is(.bridge-worked,.bridgeassist-transcript) .learning-fraction {
+  display:inline-grid; grid-template-columns:minmax(0,1fr); justify-items:stretch; text-align:center;
+  min-width:0; break-inside:avoid;
+}
+:is(.bridge-worked,.bridgeassist-transcript) .learning-fraction > :is(.top,.bottom) { padding:.22rem .2rem; }
+:is(.bridge-worked,.bridgeassist-transcript) .learning-fraction > .bottom { border-top:2px solid #102e56; }
+:is(#workspace-assistant,.bridge-learning-card) .bridge-chain .learning-fraction > .bottom { border-top-width:3px; }
+:is(#workspace-assistant,.bridge-learning-card) .bridge-answer { display:grid; gap:.3rem; padding:.8rem; border-radius:.7rem; color:#113c60; background:#edf6fc; }
+#workspace-assistant .bridge-endpoint { margin-top:.8rem; color:#465e79; font-size:.88em; }
+:is(#workspace-assistant,.bridge-learning-card) .bridge-example { border-top:1px solid #cbd9ec; padding-top:.75rem; }
+.bridge-mobile-icon,#workspace-assistant .bridge-math-toggle { display:none; }
+.bridge-course-field { display:inline-flex; position:relative; align-items:center; max-width:100%; min-width:0; }
+#workspace-assistant .bridge-course-field select,.bridge-study-sheet .bridge-course-field select {
+  -webkit-appearance:none; appearance:none; margin:0; min-width:0; max-width:100%;
+  padding:.45rem 2.5rem .45rem .75rem; border:1px solid #bccde1;
+  border-radius:.7rem; background:white; color:#17273d; cursor:pointer; line-height:1.35;
+}
+.bridge-course-field .bridge-mobile-icon {
+  display:block; position:absolute; inset-inline-end:.8rem; top:50%; transform:translateY(-50%);
+  pointer-events:none; color:#28476c; width:18px; height:18px; stroke-width:2.3;
+}
+@media (forced-colors:active) {
+  .bridge-course-field .bridge-mobile-icon { stroke:CanvasText; }
+}
+@media (max-width:600px) {
+  .assistant-workspace .workspace-bar { grid-template-columns:44px minmax(0,1fr) auto; gap:.25rem; padding:.32rem .65rem .32rem .4rem; }
+  .assistant-workspace .workspace-bar h1 { justify-self:start; font-size:1.04rem; letter-spacing:-.03em; }
+  .bridge-mobile-icon { display:inline-block; flex:none; }
+  .assistant-workspace .workspace-home,.assistant-workspace #workspace-chat-options,
+  #workspace-assistant .chat-actions button[type=submit] {
+    display:grid; place-items:center; padding:0; width:44px; height:44px; font-size:0; gap:0; flex:none;
+  }
+  .assistant-workspace .workspace-home { display:flex; align-items:center; justify-content:center; }
+  .assistant-workspace .workspace-home span { display:none; }
+  .assistant-workspace #workspace-chat-options { display:flex; justify-content:center; align-items:center; border:none; order:2; }
+  #workspace-chat-options .bridge-mobile-icon { stroke-width:3.5; width:24px; height:24px; }
+  .assistant-workspace #workspace-toggle { font-size:.77rem; padding:0 .65rem; }
+  #workspace-assistant .assistant-body:has(.bridge-reader) {
+    padding-top:0; grid-template-rows:auto minmax(0,1fr) minmax(0,auto) auto;
+  }
+  #workspace-assistant .bridge-phone-bar {
+    display:flex; gap:.25rem; justify-content:space-between; align-items:center; border-bottom:1px solid #e5ebf4;
+  }
+  .bridge-phone-bar > :is(button,a) {
+    display:inline-flex; gap:.38rem; align-items:center; min-height:46px; padding:.25rem 0; border:0; border-radius:0;
+    background:transparent; color:#224a80; font-family:inherit; line-height:1.2; font-size:.79rem; font-weight:650; text-decoration:none;
+  }
+  .bridge-phone-bar button svg:last-child { width:15px; }
+  .bridge-study-sheet { width:min(94vw,25rem); margin:auto auto max(.5rem,env(safe-area-inset-bottom)); }
+  .bridge-study-sheet > div { display:flex; align-items:center; font-size:1.1rem; font-weight:750; }
+  .bridge-study-sheet .assistant-course { display:grid; gap:.3rem; font-size:.8rem; margin:.6rem 0 1.1rem; }
+  .bridge-study-sheet .assistant-course select { font-size:1rem; width:100%; height:46px; }
+  .bridge-study-sheet .workspace-study-tools { display:grid; grid-template-columns:1fr 1fr; gap:.4rem; margin:0; }
+  .bridge-study-sheet .workspace-study-tools :is(a,button) {
+    display:flex; align-items:center; justify-content:flex-start; width:100%; min-height:48px; margin:0;
+    border-radius:.65rem; font-size:.8rem; background:#f1f6fe; padding:.5rem; text-decoration:none; text-align:left;
+  }
+  #workspace-assistant .chat-form:has(.bridge-reader) { margin-top:0; padding:.55rem; }
+  #workspace-assistant .chat-actions { position:sticky; bottom:0; background:#fff; gap:.3rem; flex-wrap:nowrap; align-items:center; }
+  #workspace-assistant .chat-actions button { padding:0 .6rem; flex-shrink:0; font-size:.75rem; }
+  #workspace-assistant .chat-actions .bridge-math-toggle { display:block; width:44px; font:650 1.1rem Georgia,serif; }
+  #workspace-assistant .chat-actions .bridge-math-toggle[aria-expanded=true] { background:#dceafa; border-color:#6998d4; }
+  #workspace-assistant .chat-actions button[type=submit] { display:inline-flex; justify-content:center; }
+  #workspace-assistant .chat-actions button[type=submit] svg { width:23px; height:23px; stroke-width:2.4; }
+  #workspace-assistant .composer-math-tools:not(.bridge-show-symbols) { display:none; }
+  #workspace-assistant .chat-actions:has(.bridge-show-symbols) { flex-wrap:wrap; }
+  #workspace-assistant .composer-math-tools button { padding:0; }
+  #workspace-assistant .assistant-body > .small { text-wrap:balance; line-height:1.5; margin:.45rem auto .25rem; }
+  #workspace-assistant .assistant-body:has(#bridge-attachment-review:not([hidden])) .chat-log { padding-block:0; }
+  #workspace-assistant .chat-form #bridge-reader-text { min-height:6rem; padding:.45rem; box-shadow:inset 0 0 0 1px #b2c7e0; }
+  #bridge-attachment-review { max-height:clamp(7rem,calc(100dvh - 27rem),22rem); padding:.6rem; font-size:.82rem; line-height:1.5; overscroll-behavior:contain; }
+  #bridge-attachment-review .bridge-attachment-image { max-height:8rem; }
+  #bridge-attachment-review .bridge-learning-actions { display:grid; grid-template-columns:1fr 1fr; align-items:stretch; gap:.35rem; }
+  #bridge-attachment-review .bridge-learning-actions button { padding:.4rem; line-height:1.35; }
+  .bridge-attachment-status { font-size:.78rem; line-height:1.4; }
+}
+@media (max-width:365px) {
+  .bridge-study-sheet { width:calc(100vw - 1rem); max-width:calc(100vw - 1rem); padding:.75rem; }
+  .assistant-workspace .workspace-bar h1 { font-size:.9rem; }
+  .assistant-workspace #workspace-toggle { padding:0 .42rem; font-size:.7rem; }
+  #workspace-assistant .chat-actions { gap:.15rem; }
+  #workspace-assistant .chat-actions button { padding:0 .35rem; font-size:.69rem; }
+  .bridge-phone-bar > :is(button,a) { gap:.18rem; font-size:.73rem; }
+}
+
+@media (max-width:600px) and (max-height:720px) {
+  #workspace-assistant .assistant-body:has(#bridge-attachment-review:not([hidden])) .chat-log { visibility:hidden; }
+  #workspace-assistant .chat-form:has(#bridge-attachment-review:not([hidden])) { margin-block:auto; }
+}
+
+/* The split tally mirrors the course handout. All learner values start blank. */
+:is(#workspace-assistant,.bridge-learning-card) .bridge-guide { min-width:0; container-type:inline-size; }
+:is(#workspace-assistant,.bridge-learning-card) .bridge-guide h4 { scroll-margin-top:.6rem; }
+:is(#workspace-assistant,.bridge-learning-card) .bridge-guide :is(h4,button):focus-visible { outline:2px solid #175fae; outline-offset:2px; }
+:is(#workspace-assistant,.bridge-learning-card) :is(.bridge-balance-board,.bridge-conversion) {
+  margin:.65rem 0 1rem; padding:.85rem 1rem; border:1px solid #d5deec; border-radius:.55rem;
+  background:#f1f4fa; color:#162742; white-space:normal;
+}
+:is(#workspace-assistant,.bridge-learning-card) .bridge-skeleton {
+  --reaction-gap:clamp(1px,1cqi - 2px,5px);
+  display:flex; align-items:center; justify-content:safe center; gap:var(--reaction-gap);
+  white-space:nowrap; overflow-x:auto; padding:3px; margin:.2rem -3px .55rem;
+  font:clamp(12px,4.2cqi,1.18rem)/1.4 "Times New Roman",Times,serif;
+}
+.bridge-side,.bridge-term {
+  display:flex; align-items:center; flex:none; gap:var(--reaction-gap); white-space:nowrap;
+}
+:is(#workspace-assistant,.bridge-learning-card) .bridge-guide input {
+  min-width:0; max-width:100%; width:6.5rem; padding:.25rem .4rem; box-sizing:border-box;
+  height:2.6rem; margin:0; border:1px solid #9cb5d3; background:white; color:#172e4f;
+  border-radius:.45rem; font:500 1rem/1.2 system-ui,sans-serif; text-align:center;
+}
+:is(#workspace-assistant,.bridge-learning-card) .bridge-guide input:focus-visible { outline:2px solid #145cbd; outline-offset:1px; }
+:is(#workspace-assistant,.bridge-learning-card) .bridge-guide .bridge-coefficient {
+  width:clamp(22px,9cqi - 4px,44px); height:44px; flex:none; padding-inline:0; font-size:16px;
+}
+:is(#workspace-assistant,.bridge-learning-card) .bridge-guide .bridge-count { width:4.5rem; }
+:is(#workspace-assistant,.bridge-learning-card) .bridge-balance {
+  display:table; width:100%; table-layout:fixed; border-collapse:collapse; margin:.65rem 0; font-size:.92rem;
+}
+:is(#workspace-assistant,.bridge-learning-card) .bridge-balance :is(th,td) { background:transparent; padding:.25rem .85rem; text-align:left; width:50%; border:none; }
+:is(#workspace-assistant,.bridge-learning-card) .bridge-balance :is(th,td):first-child { border-right:2px solid #315582; }
+:is(#workspace-assistant,.bridge-learning-card) .bridge-balance td { border-top:1px solid #d9e2f0; }
+:is(#workspace-assistant,.bridge-learning-card) .bridge-balance th { color:#183b68; }
+.bridge-atom-pair,.bridge-checks { display:flex; justify-content:space-between; align-items:center; gap:.5rem; }
+.bridge-atom-pair span { text-align:right; color:#9b3022; font:1.03rem/1.4 Georgia,serif; }
+:is(#workspace-assistant,.bridge-learning-card) .bridge-worked .bridge-balance-board > p { font-size:.86rem; }
+:is(#workspace-assistant,.bridge-learning-card) .bridge-example .bridge-balance-board > strong { display:block; margin-top:.75rem; }
+:is(#workspace-assistant,.bridge-learning-card) .bridge-example .bridge-balance-board > strong:first-child { margin-top:0; }
+/* Only the calculation scrolls at narrow widths. No operator, amount, unit
+   or result can wrap away from its neighbors. Fractions stack internally. */
+.bridge-row-label { margin-bottom:.4rem; font-size:.86rem; color:#34587f; font-weight:650; }
+.bridge-math-row {
+  --math-gap:clamp(2px,1.3cqi - 2px,7px);
+  box-sizing:border-box; min-width:0; max-width:100%; padding-block:4px;
+  overflow-x:auto; overscroll-behavior-inline:contain; scrollbar-width:thin;
+  break-inside:avoid;
+}
+.bridge-math-row[tabindex] {
+  background-image:linear-gradient(to right,#f1f4fa,transparent),linear-gradient(to left,#f1f4fa,transparent),
+    linear-gradient(to right,#34587f40,transparent),linear-gradient(to left,#34587f40,transparent);
+  background-position:left,right,left,right; background-repeat:no-repeat;
+  background-size:24px 100%,24px 100%,10px 100%,10px 100%;
+  background-attachment:local,local,scroll,scroll;
+}
+.bridge-math-row:focus-visible { outline:2px solid #175fae; outline-offset:2px; }
+.bridge-example .bridge-math-row {
+  background-color:#f1f4fa; border:1px solid #d5deec; border-radius:.45rem; margin:.5rem 0; padding:.5rem .25rem;
+}
+.bridge-balance-board .bridge-math-row { border:0; padding:.25rem 0; }
+:is(#workspace-assistant,.bridge-learning-card) .bridge-worked .bridge-math-row > div {
+  display:flex; flex-wrap:nowrap; align-items:center; gap:var(--math-gap);
+  width:max-content; max-width:none; margin:0 auto; padding:0; border:0;
+  font:clamp(14px,4.4cqi,1.1rem)/1.45 "Times New Roman",Times,serif; font-variant-numeric:tabular-nums;
+  white-space:nowrap; overflow-wrap:normal; text-align:center;
+}
+.bridge-math-row :is(span,s) { flex:none; white-space:nowrap; max-width:none; }
+.bridge-math-row .learning-fraction { grid-template-columns:max-content; }
+.bridge-operation,.bridge-operand,.bridge-quantity {
+  display:inline-flex; align-items:center; justify-content:center; flex-wrap:nowrap;
+  gap:var(--math-gap,.3rem); white-space:nowrap;
+}
+:is(#workspace-assistant,.bridge-learning-card) .bridge-math-row .learning-fraction .bridge-quantity { padding:.5rem 1px; }
+.bridge-unit { font:clamp(12px,3.9cqi,1rem)/1.35 Georgia,serif; white-space:nowrap; flex:none; }
+:is(#workspace-assistant,.bridge-learning-card) .bridge-guide .bridge-number {
+  width:var(--field-size,6.5rem); min-width:40px; flex:none; height:44px;
+  padding:.2rem 1px; font:500 16px/1.2 Arial,sans-serif;
+}
+.bridgeassist-transcript .bridge-quantity { white-space:nowrap; }
+.bridgeassist-transcript .bridge-skeleton { display:flex; gap:.2rem; overflow-x:auto; font:1rem/1.6 Georgia,serif; }
+.bridgeassist-transcript .bridge-balance { width:100%; border-collapse:collapse; }
+.bridgeassist-transcript .bridge-balance :is(th,td) { border:1px solid #b5c4d3; text-align:center; }
+@media print {
+  .bridgeassist-transcript .bridge-skeleton { overflow:visible; flex-wrap:wrap; }
+}
+[data-check=cancel] .bridge-chain > .bridge-quantity:first-child .bridge-unit,
+[data-check=cancel] .bridge-chain .bottom .bridge-unit { text-decoration:line-through 2px #b12c35; }
+:is(#workspace-assistant,.bridge-learning-card) .bridge-guide .bridge-checks { flex-wrap:wrap; justify-content:center; margin-top:.7rem; }
+:is(#workspace-assistant,.bridge-learning-card) .bridge-guide button {
+  padding:.45rem .75rem; min-height:42px; border-radius:.55rem; border:1px solid #bbcee5;
+  background:#fff; color:#153e72; font:650 .83rem/1.3 system-ui,sans-serif; cursor:pointer;
+}
+:is(#workspace-assistant,.bridge-learning-card) .bridge-guide .bridge-checks :is(.bridge-check,.bridge-check-atoms) {
+  background:#073b87; color:white; border-color:#073b87;
+}
+:is(#workspace-assistant,.bridge-learning-card) .bridge-guide button:hover { box-shadow:0 0 0 2px #a2bfe5; }
+:is(#workspace-assistant,.bridge-learning-card) .bridge-guide .bridge-checks a { font-size:.78rem; }
+:is(#workspace-assistant,.bridge-learning-card) .bridge-guide .bridge-jump { margin:.45rem 0; padding:.4rem .65rem; }
+:is(#workspace-assistant,.bridge-learning-card) .bridge-guide :is(.bridge-unit-note,.bridge-count-note) { margin:.55rem 0 0; color:#1b456e; font-size:.88rem; }
+:is(#workspace-assistant,.bridge-learning-card) .bridge-guide [data-check=retry] .bridge-unit-note { color:#922e1c; }
+.bridge-unit-note:empty,.bridge-count-note:empty { display:none; }
+@container (max-width:540px) {
+  :is(#workspace-assistant,.bridge-learning-card) .bridge-worked ol { padding-left:1.15rem; }
+  :is(#workspace-assistant,.bridge-learning-card) .bridge-worked li { padding:0; }
+  :is(#workspace-assistant,.bridge-learning-card) .bridge-guide :is(.bridge-balance-board,.bridge-conversion) {
+    margin-left:-1.05rem; padding:.65rem .55rem;
+  }
+  :is(#workspace-assistant,.bridge-learning-card) .bridge-balance :is(th,td) { padding:.35rem .5rem; }
+  .bridge-atom-pair { gap:.35rem; font-size:.85rem; }
+  .bridge-atom-pair span { font-size:.9rem; }
+  :is(#workspace-assistant,.bridge-learning-card) .bridge-guide .bridge-count { height:44px; width:3.9rem; }
+  :is(#workspace-assistant,.bridge-learning-card) .bridge-guide button { min-height:44px; padding:.4rem .55rem; }
+  :is(#workspace-assistant,.bridge-learning-card) .bridge-guide .bridge-checks { gap:.35rem; }
+}
+@container (max-width:460px) {
+  .bridge-chain .bridge-unit { font:clamp(12px,3.6cqi,1rem)/1.35 "Times New Roman",Times,serif; }
+  .bridge-chain { --math-gap:2px; }
+}
+@container (max-width:330px) {
+  .bridge-math-row,.bridge-chain { --math-gap:1px; }
+  .bridge-conversion .bridge-math-row { margin-inline:-5px; max-width:none; }
+  .bridge-chain .bridge-unit { font-family:"Avenir Next Condensed","Arial Narrow",sans-serif; letter-spacing:-.02em; }
+}
+.bridge-learning-card { min-width:0; }
+.bridge-learning-grid { align-items:start; }
+.bridge-learning-card:has(details[open]) { background:white; grid-column:1 / -1; }
+.bridge-learning-card .bridge-example s { text-decoration:line-through 2px #b12c35; }
+.bridge-example > p,.bridge-example .bridge-answer { white-space:pre-line; }
+@media(max-width:480px) {
+  .bridge-practice-page { padding:.55rem; }
+  .bridge-learning-card { padding:.6rem; }
+}
+
+:is(#workspace-assistant,.bridge-learning-card) .bridge-guide .bridge-text-entry {
+  width:100%; min-height:44px; font:1rem/1.4 system-ui,sans-serif; color:inherit;
+  border:1px solid #8daeda; border-radius:.45rem; padding:.45rem .6rem; background:white;
+}
+
+/* The guide uses inline-size containment. Size its chat bubble from the
+   chat column instead of letting the short introductory sentence set it. */
+#workspace-assistant .chat-message.assistant:has(.bridge-guide,.bridge-breakdown) {
+  width:100%; min-width:0; box-sizing:border-box;
+}
+
+/* Keep source excerpts and the glossary separate from the blank worksheet. */
+:is(#workspace-assistant,.bridge-learning-card) .bridge-breakdown {
+  display:grid; gap:.8rem; margin:.75rem 0 1rem; color:#192f4c; line-height:1.5;
+  font-size:.94rem; white-space:normal; overflow-wrap:anywhere;
+}
+:is(#workspace-assistant,.bridge-learning-card) .bridge-breakdown > div {
+  padding-inline-start:.9rem; border-inline-start:3px solid #c3d7ee;
+}
+:is(#workspace-assistant,.bridge-learning-card) .bridge-breakdown .bridge-find { border-color:#2459a6; }
+:is(#workspace-assistant,.bridge-learning-card) .bridge-breakdown h5 {
+  font-family:inherit; line-height:1.4; font-weight:750; font-size:.92rem;
+  color:#143f7b; margin:0 0 .2rem;
+}
+:is(#workspace-assistant,.bridge-learning-card) .bridge-breakdown p { margin:.18rem 0; }
+:is(#workspace-assistant,.bridge-learning-card) .bridge-breakdown .bridge-measure {
+  color:#073e80; font-weight:700; white-space:nowrap;
+}
+:is(#workspace-assistant,.bridge-learning-card) .bridge-breakdown .bridge-terms {
+  background:#f2f6fb; padding:.75rem .9rem; border:0; border-radius:.65rem; font-size:.9rem;
+}
+:is(#workspace-assistant,.bridge-learning-card) .bridge-terms p + p { margin-top:.4rem; }
+.bridge-breakdown .bridge-missing { color:#764307; }
+
+:is(#workspace-assistant,.bridge-learning-card) .bridge-guide-links {
+  display:flex; flex-wrap:wrap; gap:.45rem; margin:.55rem 0;
+}
+:is(#workspace-assistant,.bridge-learning-card) .bridge-guide-links button {
+  color:#083d80; background:#f3f7fd; min-height:44px; padding:.4rem .6rem;
+}
+:is(#workspace-assistant,.bridge-learning-card) .bridge-guide .bridge-formula-note {
+  margin:.55rem 0; font-size:.88rem; line-height:1.45; color:#68440f;
+}
+:is(#workspace-assistant,.bridge-learning-card) .bridge-guide .bridge-step-formula {
+  white-space:nowrap; color:#123967; font:600 1rem/1.4 Georgia,serif;
+}
+
+#workspace-assistant .bridge-photo-review {
+  margin:.65rem 0; padding:.85rem; border:1px solid #c1d5ef; border-radius:.75rem; background:#f5f8fd;
+}
+#workspace-assistant .bridge-photo-review label { display:block; font-size:.88rem; font-weight:700; }
+#workspace-assistant .bridge-photo-review textarea {
+  display:block; width:100%; box-sizing:border-box; padding:.65rem; margin:.45rem 0 .7rem;
+  font:400 1rem/1.5 system-ui,sans-serif; color:#142743; background:white; border:1px solid #8eaed4; border-radius:.5rem;
+}
+#workspace-assistant .bridge-photo-review button {
+  background:#083d80; color:white; font-weight:700; border-radius:.6rem; padding:.55rem .85rem; min-height:44px;
+}
+#workspace-assistant .bridge-photo-review p:empty { display:none; }

@@ -128,5 +128,24 @@ if(!localRoot){
   const packetEntry = evidence.find(entry => entry.path === packetPath);
   assert(packetEntry, 'The course reference PDF must be in the release');
   Object.assign(packetEntry, {sha1: sha1(revisedPacket), bytes: revisedPacket.length, origin: 'Updated course reference PDF in Git'});
+  const {applyBridgeLearning,installWorksheetFallback}=await import('./apply-bridge-learning.mjs');
+  const {buildBridgeReader}=await import('./build-bridge-reader.mjs');
+  const learningFiles=await applyBridgeLearning(output);
+  learningFiles.push(await installWorksheetFallback(output));
+  const {installWorksheetTranscript}=await import('./learning-overlay/bridge-transcript-build.mjs');
+  learningFiles.push(await installWorksheetTranscript(output));
+  const {buildQuestionIndex}=await import('./build-bridge-question-index.mjs');
+  const {addCatalog}=await import('./build-bridge-catalog.mjs');
+  learningFiles.push(...await buildQuestionIndex(output,add=>addCatalog(output,add)));
+  const {bundleWorkspace}=await import('./bundle-bridge-workspace.mjs');
+  learningFiles.push(...await bundleWorkspace(output));
+  const readerAssets=await buildBridgeReader(output);
+  for (const path of [...learningFiles,...readerAssets]) {
+    const data=await readFile(join(output,path));
+    const entry={path,sha1:sha1(data),bytes:data.length,origin:'BridgeAssist learning and reader build'};
+    const idx=evidence.findIndex(item=>item.path===path);
+    if(idx===-1)evidence.push(entry); else evidence[idx]=entry;
+  }
+  console.log('BridgeAssist learning and reader:', learningFiles.length, 'files and', readerAssets.length, 'local assets.');
   await writeFile('biobridge-build-evidence.json',JSON.stringify(evidence,null,2));
 }

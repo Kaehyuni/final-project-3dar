@@ -1,0 +1,226 @@
+[
+  {
+    "id": "BB-PRACTICE-01",
+    "skill": "distractors",
+    "problem": "A 100.0 mL graduated cylinder holds 35.0 mL of water. After adding a metal piece, the reading is 47.5 mL. What is the metal’s volume?",
+    "reason": "Use the change in water level. The cylinder’s capacity is not its current reading.",
+    "steps": "47.5 mL − 35.0 mL = 12.5 mL",
+    "answer": "12.5 mL"
+  },
+  {
+    "id": "BB-PRACTICE-02",
+    "skill": "distractors",
+    "problem": "A 250.0 mL flask contains 40.00 mL of a 0.1250 M KCl solution. How many moles of KCl does it contain?",
+    "reason": "Use 40.00 mL, the actual amount of solution; 250.0 mL is the flask capacity.",
+    "steps": "40.00 mL × (1 L/1000 mL) × (0.1250 mol KCl/1 L)",
+    "answer": "0.005000 mol KCl"
+  },
+  {
+    "id": "BB-PRACTICE-03",
+    "skill": "distractors",
+    "problem": "A graduated cylinder that weighs 12.0 g when empty reads 18.0 mL of water; with a 27.0 g metal piece submerged it reads 21.0 mL. Find the metal’s density.",
+    "reason": "Use the metal’s mass and water displacement; the cylinder’s mass is irrelevant.",
+    "steps": "21.0 mL − 18.0 mL = 3.0 mL; (27.0 g/3.0 mL)",
+    "answer": "9.0 g/mL"
+  },
+  {
+    "id": "BB-PRACTICE-04",
+    "skill": "square-units",
+    "problem": "A sensor coating covers 3.20 cm². Express the area in mm².",
+    "reason": "The area is already calculated; square the conversion factor, not 3.20.",
+    "steps": "3.20 cm² × (10 mm/1 cm)²",
+    "answer": "3.20 × 10² mm²"
+  },
+  {
+    "id": "BB-PRACTICE-05",
+    "skill": "square-units",
+    "problem": "A square sensor coating is 3.20 cm on each side. Find its area in mm².",
+    "reason": "3.20 cm is a side length, not an area. Convert the side length and then square it.",
+    "steps": "3.20 cm × (10 mm/1 cm) = 32.0 mm; (32.0 mm)²",
+    "answer": "1.02 × 10³ mm²"
+  },
+  {
+    "id": "BB-PRACTICE-06",
+    "skill": "square-units",
+    "problem": "A sheet of laboratory foil covers 0.0450 m². Express the area in cm².",
+    "reason": "The target is area as well. Apply the length conversion to both dimensions.",
+    "steps": "0.0450 m² × (100 cm/1 m)²",
+    "answer": "4.50 × 10² cm²"
+  },
+  {
+    "id": "BB-PRACTICE-07",
+    "skill": "cubic-units",
+    "problem": "A calibration block displaces 2.50 cm³ of liquid. Convert this volume to mm³.",
+    "reason": "The value is already a volume; cube only the length conversion factor.",
+    "steps": "2.50 cm³ × (10 mm/1 cm)³",
+    "answer": "2.50 × 10³ mm³"
+  },
+  {
+    "id": "BB-PRACTICE-08",
+    "skill": "cubic-units",
+    "problem": "A cubic calibration block has a side length of 2.50 cm. Find its volume in mL.",
+    "reason": "The given number is a length. Calculate volume first, then use the exact cm³–mL equivalence.",
+    "steps": "(2.50 cm)³ × (1 mL/1 cm³)",
+    "answer": "15.6 mL"
+  },
+  {
+    "id": "BB-PRACTICE-09",
+    "skill": "cubic-units",
+    "problem": "A liquid occupies 125 cm³. Express its volume in liters.",
+    "reason": "The shape is irrelevant: 125 cm³ is already a volume.",
+    "steps": "125 cm³ × (1 mL/1 cm³) × (1 L/1000 mL)",
+    "answer": "0.125 L"
+  },
+  {
+    "id": "BB-PRACTICE-10",
+    "skill": "molarity",
+    "problem": "How many moles of NaCl are in 225 mL of 0.175 M NaCl solution?",
+    "reason": "M means mol/L, so convert the given solution volume to liters.",
+    "steps": "225 mL × (1 L/1000 mL) × (0.175 mol NaCl/1 L)",
+    "answer": "0.0394 mol NaCl"
+  },
+  {
+    "id": "BB-PRACTICE-11",
+    "skill": "molarity",
+    "problem": "What volume in mL of 0.250 M KCl contains 0.0500 mol KCl?",
+    "reason": "The target is volume. Invert the molarity factor to cancel moles, then cancel liters.",
+    "steps": "0.0500 mol KCl × (1 L/0.250 mol KCl) × (1000 mL/1 L)",
+    "answer": "2.00 × 10² mL"
+  },
+  {
+    "id": "BB-PRACTICE-12",
+    "skill": "molarity",
+    "problem": "A student adds water to a marked 500.0 mL flask containing 0.1250 mol KCl until the solution reaches the mark. Find its molarity.",
+    "reason": "The mark specifies the actual final solution volume. It is not merely spare capacity.",
+    "steps": "500.0 mL × (1 L/1000 mL) = 0.5000 L; (0.1250 mol/0.5000 L)",
+    "answer": "0.2500 M"
+  },
+  {
+    "id": "BB-PRACTICE-13",
+    "skill": "limiting-reactants",
+    "problem": "For 2 H₂ + O₂ → 2 H₂O, start with 0.300 mol H₂ and 0.200 mol O₂. If the reaction goes to completion, what amount of H₂O is made?",
+    "reason": "0.300 mol H₂ needs 0.150 mol O₂, so H₂ limits. The target is product made.",
+    "steps": "0.300 mol H₂ × (2 mol H₂O/2 mol H₂)",
+    "answer": "0.300 mol H₂O"
+  },
+  {
+    "id": "BB-PRACTICE-14",
+    "skill": "limiting-reactants",
+    "problem": "For 2 H₂ + O₂ → 2 H₂O, start with 0.300 mol H₂ and 0.200 mol O₂. If the reaction goes to completion, what amount of O₂ is used?",
+    "reason": "H₂ limits. Do not assume the original O₂ amount was all used.",
+    "steps": "0.300 mol H₂ × (1 mol O₂/2 mol H₂)",
+    "answer": "0.150 mol O₂"
+  },
+  {
+    "id": "BB-PRACTICE-15",
+    "skill": "limiting-reactants",
+    "problem": "For 2 H₂ + O₂ → 2 H₂O, start with 0.300 mol H₂ and 0.200 mol O₂. How much O₂ is left after the reaction goes to completion?",
+    "reason": "Find O₂ used from limiting H₂, then subtract it from O₂ started.",
+    "steps": "0.300 mol H₂ × (1 mol O₂/2 mol H₂) = 0.150 mol O₂; 0.200 mol − 0.150 mol",
+    "answer": "0.050 mol O₂"
+  },
+  {
+    "id": "BB-PRACTICE-16",
+    "skill": "percent-yield",
+    "problem": "The predicted yield of calcium carbonate is 8.00 g, and 6.40 g is collected. What is the percent yield?",
+    "reason": "Collected mass is actual yield; predicted mass is theoretical yield. Divide actual by theoretical.",
+    "steps": "(6.40 g/8.00 g) × 100%",
+    "answer": "80.0%"
+  },
+  {
+    "id": "BB-PRACTICE-17",
+    "skill": "percent-yield",
+    "problem": "A reaction has a theoretical yield of 4.25 g and a percent yield of 72.0%. Find the actual yield.",
+    "reason": "The percentage is an actual-to-theoretical fraction, not a mass.",
+    "steps": "4.25 g theoretical × (72.0 g actual/100 g theoretical)",
+    "answer": "3.06 g"
+  },
+  {
+    "id": "BB-PRACTICE-18",
+    "skill": "significant-figures",
+    "problem": "A sample absorbs 500. J of heat. Express this value in kJ while preserving the given significant figures.",
+    "reason": "The decimal point in 500. J indicates three significant figures; the prefix conversion is exact.",
+    "steps": "500. J × (1 kJ/1000 J)",
+    "answer": "0.500 kJ"
+  },
+  {
+    "id": "BB-RESEARCH-01",
+    "skill": "limiting-reactants",
+    "problem": "Use 2 Mg(s) + O₂(g) → 2 MgO(s). Report calculated quantities to three significant figures. You have 0.360 mol Mg and excess oxygen. How many moles of MgO could form?",
+    "reason": "Oxygen is explicitly in excess. Only Mg is needed to calculate the maximum.",
+    "steps": "Oxygen is given as excess. 0.360 mol Mg × (2 mol MgO / 2 mol Mg) = 0.360 mol MgO.",
+    "answer": "0.360 mol MgO"
+  },
+  {
+    "id": "BB-RESEARCH-02",
+    "skill": "limiting-reactants",
+    "problem": "Use 2 Mg(s) + O₂(g) → 2 MgO(s). Report calculated quantities to three significant figures. You start with 0.300 mol Mg and 0.100 mol O₂. Identify the limiting reactant and calculate the maximum moles of MgO.",
+    "reason": "Compare how much of the same product each reactant could make. Do not compare raw reactant moles.",
+    "steps": "From Mg: 0.300 mol Mg × (2 mol MgO / 2 mol Mg) = 0.300 mol MgO. From O₂: 0.100 mol O₂ × (2 mol MgO / 1 mol O₂) = 0.200 mol MgO. The 0.300 mol is useful for the comparison only. Oxygen cannot support that much product.",
+    "answer": "O₂ limits; 0.200 mol MgO"
+  },
+  {
+    "id": "BB-RESEARCH-03",
+    "skill": "limiting-reactants",
+    "problem": "Use 2 Mg(s) + O₂(g) → 2 MgO(s). Report calculated quantities to three significant figures. You start with 0.300 mol Mg and 0.100 mol O₂. How many moles of Mg are consumed when the reaction goes to completion?",
+    "reason": "The question asks for Mg consumed, not Mg started or Mg left. Oxygen limits.",
+    "steps": "0.200 mol MgO × (2 mol Mg / 2 mol MgO) = 0.200 mol Mg. This is not the starting amount of Mg.",
+    "answer": "0.200 mol Mg consumed"
+  },
+  {
+    "id": "BB-RESEARCH-04",
+    "skill": "limiting-reactants",
+    "problem": "Use 2 Mg(s) + O₂(g) → 2 MgO(s). Report calculated quantities to three significant figures. You start with 0.300 mol Mg and 0.100 mol O₂. How many moles of Mg remain at completion?",
+    "reason": "Use the starting Mg and the amount it consumes; the difference is what remains.",
+    "steps": "0.300 mol Mg (given) − 0.200 mol Mg (consumed) = 0.100 mol Mg (left).",
+    "answer": "0.100 mol Mg left"
+  },
+  {
+    "id": "BB-RESEARCH-05",
+    "skill": "limiting-reactants",
+    "problem": "Use 2 Mg(s) + O₂(g) → 2 MgO(s). Report calculated quantities to three significant figures. Start with 0.300 mol Mg and 0.200 mol O₂. Which reactant now limits the reaction? How many moles of O₂ remain at completion?",
+    "reason": "Changing O₂ changes the limiting reactant. Compare potential MgO yields before subtracting O₂ used.",
+    "steps": "Candidates are 0.300 mol MgO from Mg and 0.400 mol MgO from O₂. O₂ consumed = 0.300 mol MgO × (1 mol O₂ / 2 mol MgO) = 0.150 mol O₂. 0.200 − 0.150 = 0.0500 mol O₂. Both Q2 and Q5 start with fewer moles of O₂ than Mg, so comparing raw reactant moles would incorrectly pick oxygen both times.",
+    "answer": "Mg limits; 0.0500 mol O₂ left"
+  },
+  {
+    "id": "BB-RESEARCH-06",
+    "skill": "limiting-reactants",
+    "problem": "Use 2 Mg(s) + O₂(g) → 2 MgO(s). Report calculated quantities to three significant figures. Start with 0.300 mol Mg and 0.150 mol O₂. Which reactant, if any, is left over?",
+    "reason": "Both reactants make the same potential MgO amount. The starting mole ratio is exactly the balanced ratio.",
+    "steps": "0.300 mol Mg and 0.150 mol O₂ each support 0.300 mol MgO. They are supplied in the exact 2:1 reaction ratio.",
+    "answer": "Neither reactant is left"
+  },
+  {
+    "id": "BB-RESEARCH-07",
+    "skill": "percent-yield",
+    "problem": "Use 2 Mg(s) + O₂(g) → 2 MgO(s). Report calculated quantities to three significant figures. Start with 7.29 g Mg and 3.20 g O₂. Determine the maximum mass of MgO. You recover 6.05 g of MgO. What is the percent yield? Use Mg = 24.305 g/mol, O₂ = 31.998 g/mol, and MgO = 40.304 g/mol.",
+    "reason": "Use both starting masses to identify the limiting reactant. The recovered mass is used only for the percent yield.",
+    "steps": "7.29 g Mg × (1 mol Mg / 24.305 g Mg) × (2 mol MgO / 2 mol Mg) ≈ 0.29994 mol MgO. 3.20 g O₂ × (1 mol O₂ / 31.998 g O₂) × (2 mol MgO / 1 mol O₂) ≈ 0.20001 mol MgO. Multiply the smaller, unrounded amount by (40.304 g MgO / 1 mol MgO). Percent yield = measured 6.05 g ÷ unrounded theoretical mass × 100%.",
+    "answer": "8.06 g MgO theoretical; 75.0% yield"
+  },
+  {
+    "id": "BB-RESEARCH-08",
+    "skill": "research-handoff",
+    "problem": "Use 2 Mg(s) + O₂(g) → 2 MgO(s). Report calculated quantities to three significant figures. Start with 0.300 mol Mg and 2.48 L dry O₂ at 100.0 kPa and 298.0 K. Assume ideal gas behavior and use R = 8.314 L·kPa/(mol·K). Find the maximum moles of MgO.",
+    "reason": "The oxygen volume alone does not tell you moles. Use pressure, volume, absolute temperature and R first.",
+    "steps": "n(O₂) = (100.0 kPa × 2.48 L) / (8.314 L·kPa/(mol·K) × 298.0 K) ≈ 0.10010 mol. O₂ supports ≈0.2002 mol MgO, less than the 0.300 mol supported by Mg. kPa, L and K cancel in PV/RT, leaving mol O₂.",
+    "answer": "0.200 mol MgO"
+  },
+  {
+    "id": "BB-RESEARCH-09",
+    "skill": "molarity",
+    "problem": "You dissolve 0.120 mol KCl into 225 mL of water, but don't measure the solution volume. Is there enough information to calculate molarity? If the final solution volume is 240.0 mL, calculate it.",
+    "reason": "The initial 225 mL measures water, not final solution. Use 240.0 mL only when it is supplied as the final solution volume.",
+    "steps": "Molarity is moles of solute per liter of final solution. (0.120 mol KCl / 240.0 mL solution) × (1,000 mL / 1 L) = 0.500 mol/L.",
+    "answer": "Not enough information initially; 0.500 mol/L once the total volume is given"
+  },
+  {
+    "id": "BB-RESEARCH-10",
+    "skill": "research-handoff",
+    "problem": "Balance Al(s) + O₂(g) → Al₂O₃(s). When 0.240 mol Al reacts with 0.120 mol O₂, how many moles of Al₂O₃ can form?",
+    "reason": "Balance first to get the mole ratios. Compare potential Al₂O₃ from both reactants.",
+    "steps": "Balanced equation: 4 Al + 3 O₂ → 2 Al₂O₃. 0.240 mol Al × (2 mol Al₂O₃ / 4 mol Al) = 0.120 mol Al₂O₃. 0.120 mol O₂ × (2 mol Al₂O₃ / 3 mol O₂) = 0.0800 mol Al₂O₃. O₂ limits.",
+    "answer": "4 Al + 3 O₂ → 2 Al₂O₃; 0.0800 mol Al₂O₃"
+  }
+]

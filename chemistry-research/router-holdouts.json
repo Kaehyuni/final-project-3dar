@@ -1,0 +1,503 @@
+[
+  {
+    "id": "H01",
+    "prompt": "I mixed 1.50 mol Mg and 0.500 mol O2 to form MgO. How many moles of MgO can I make?",
+    "expected": {
+      "status": "solved",
+      "value": 1,
+      "unit": "mol MgO"
+    },
+    "actual": {
+      "status": "solved",
+      "skill": "reaction_yield",
+      "answer_value": 1.0,
+      "answer_unit": "mol MgO",
+      "display": "1.00 mol MgO",
+      "worked_steps": [
+        "1.5 mol Mg × (2 mol MgO / 2 mol Mg) = 1.5 mol MgO possible.",
+        "0.5 mol O2 × (2 mol MgO / 1 mol O2) = 1 mol MgO possible.",
+        "O2 sets the maximum product amount. Compare both product amounts and use the smaller value."
+      ],
+      "observations": [
+        "Balanced reaction: 2 Mg + O2 → 2 MgO",
+        "1.50 mol → Mg",
+        "0.500 mol → O2"
+      ],
+      "display_precision": "3 significant digits from written inputs; unmarked integer trailing zeros counted as given."
+    },
+    "pass": true
+  },
+  {
+    "id": "H02",
+    "prompt": "I mixed 1.50 mol Mg and 0.500 mol O2 to form MgO. At most how much magnesium oxide can this mix make, in moles?",
+    "expected": {
+      "status": "solved",
+      "value": 1,
+      "unit": "mol MgO"
+    },
+    "actual": {
+      "status": "clarify",
+      "question": "What should be calculated for MgO: grams or moles?",
+      "observations": []
+    },
+    "pass": false
+  },
+  {
+    "id": "H03",
+    "prompt": "I mixed 1.50 mol Mg and 0.500 mol O2 to form MgO. How many moles of MgO could Mg make if oxygen were plentiful?",
+    "expected": {
+      "status": "solved",
+      "value": 1.5,
+      "unit": "mol MgO"
+    },
+    "actual": {
+      "status": "solved",
+      "skill": "reaction_yield",
+      "answer_value": 1.0,
+      "answer_unit": "mol MgO",
+      "display": "1.00 mol MgO",
+      "worked_steps": [
+        "1.5 mol Mg × (2 mol MgO / 2 mol Mg) = 1.5 mol MgO possible.",
+        "0.5 mol O2 × (2 mol MgO / 1 mol O2) = 1 mol MgO possible.",
+        "O2 sets the maximum product amount. Compare both product amounts and use the smaller value."
+      ],
+      "observations": [
+        "Balanced reaction: 2 Mg + O2 → 2 MgO",
+        "1.50 mol → Mg",
+        "0.500 mol → O2"
+      ],
+      "display_precision": "3 significant digits from written inputs; unmarked integer trailing zeros counted as given."
+    },
+    "pass": false
+  },
+  {
+    "id": "H04",
+    "prompt": "I mixed 1.50 mol Mg and 0.500 mol O2 to form MgO. How many moles of Mg were consumed?",
+    "expected": {
+      "status": "solved",
+      "value": 1,
+      "unit": "mol Mg"
+    },
+    "actual": {
+      "status": "clarify",
+      "question": "What should be calculated for MgO: grams or moles?",
+      "observations": []
+    },
+    "pass": false
+  },
+  {
+    "id": "H05",
+    "prompt": "I mixed 1.50 mol Mg and 0.500 mol O2 to form MgO. How many moles of Mg remain?",
+    "expected": {
+      "status": "solved",
+      "value": 0.5,
+      "unit": "mol Mg"
+    },
+    "actual": {
+      "status": "solved",
+      "skill": "excess_remaining",
+      "answer_value": 0.5,
+      "answer_unit": "mol Mg",
+      "display": "0.500 mol Mg",
+      "worked_steps": [
+        "1.5 mol Mg × (2 mol MgO / 2 mol Mg) = 1.5 mol MgO possible.",
+        "0.5 mol O2 × (2 mol MgO / 1 mol O2) = 1 mol MgO possible.",
+        "O2 sets the maximum product amount. Compare both product amounts and use the smaller value.",
+        "Consumed = 1 mol MgO × (2 mol Mg / 2 mol MgO) = 1 mol Mg.",
+        "Remaining = 1.5 − 1 = 0.5 mol Mg."
+      ],
+      "observations": [
+        "Balanced reaction: 2 Mg + O2 → 2 MgO"
+      ],
+      "display_precision": "3 significant digits from written inputs; unmarked integer trailing zeros counted as given."
+    },
+    "pass": true
+  },
+  {
+    "id": "H06",
+    "prompt": "I mixed 1.50 mol Mg and 0.500 mol O2 to form MgO. How many moles of Mg are still there?",
+    "expected": {
+      "status": "solved",
+      "value": 0.5,
+      "unit": "mol Mg"
+    },
+    "actual": {
+      "status": "clarify",
+      "question": "What should be calculated for MgO: grams or moles?",
+      "observations": []
+    },
+    "pass": false
+  },
+  {
+    "id": "H07",
+    "prompt": "I mixed 1.50 mol Mg and 0.500 mol O2 to form MgO. I recovered 24.2 g MgO. What is the percent yield?",
+    "expected": {
+      "status": "solved",
+      "value": 60.0,
+      "unit": "%"
+    },
+    "actual": {
+      "status": "clarify",
+      "question": "Please isolate the requested calculation. This prototype needs a separate method for purity, yield corrections, leftover material, dilution, hydrates, or gas mixtures.",
+      "observations": []
+    },
+    "pass": false
+  },
+  {
+    "id": "H08",
+    "prompt": "I recovered 24.2 g MgO. What is the percent yield?",
+    "expected": {
+      "status": "clarify",
+      "value": null,
+      "unit": null
+    },
+    "actual": {
+      "status": "clarify",
+      "question": "Please isolate the requested calculation. This prototype needs a separate method for purity, yield corrections, leftover material, dilution, hydrates, or gas mixtures.",
+      "observations": []
+    },
+    "pass": true
+  },
+  {
+    "id": "H09",
+    "prompt": "How many moles of MgO form from 1.50 mol Mg if oxygen is in excess?",
+    "expected": {
+      "status": "solved",
+      "value": 1.5,
+      "unit": "mol MgO"
+    },
+    "actual": {
+      "status": "solved",
+      "skill": "reaction_yield",
+      "answer_value": 1.5,
+      "answer_unit": "mol MgO",
+      "display": "1.50 mol MgO",
+      "worked_steps": [
+        "1.5 mol Mg × (2 mol MgO / 2 mol Mg) = 1.5 mol MgO possible.",
+        "Mg sets the maximum product amount. The problem supplies the other reactant in excess."
+      ],
+      "observations": [
+        "Balanced reaction: 2 Mg + O2 → 2 MgO",
+        "1.50 mol → Mg",
+        "O2 explicitly in excess"
+      ],
+      "display_precision": "3 significant digits from written inputs; unmarked integer trailing zeros counted as given."
+    },
+    "pass": true
+  },
+  {
+    "id": "H10",
+    "prompt": "How many moles of MgO form from 1.50 mol Mg and 0.500 mol O2 if oxygen is not in excess?",
+    "expected": {
+      "status": "solved",
+      "value": 1,
+      "unit": "mol MgO"
+    },
+    "actual": {
+      "status": "clarify",
+      "question": "Please restate the direct calculation, with scientific notation written as 1.2e3. This parser needs explicit quantities and positive statements.",
+      "observations": []
+    },
+    "pass": false
+  },
+  {
+    "id": "H11",
+    "prompt": "How many moles of MgO form from 4.0000 mol Mg and 2.0000 mol O2?",
+    "expected": {
+      "status": "solved",
+      "value": 4,
+      "unit": "mol MgO"
+    },
+    "actual": {
+      "status": "solved",
+      "skill": "reaction_yield",
+      "answer_value": 4.0,
+      "answer_unit": "mol MgO",
+      "display": "4.0000 mol MgO",
+      "worked_steps": [
+        "4 mol Mg × (2 mol MgO / 2 mol Mg) = 4 mol MgO possible.",
+        "2 mol O2 × (2 mol MgO / 1 mol O2) = 4 mol MgO possible.",
+        "Both reactants are supplied in stoichiometric proportions and are consumed together."
+      ],
+      "observations": [
+        "Balanced reaction: 2 Mg + O2 → 2 MgO",
+        "4.0000 mol → Mg",
+        "2.0000 mol → O2"
+      ],
+      "display_precision": "5 significant digits from written inputs; unmarked integer trailing zeros counted as given."
+    },
+    "pass": true
+  },
+  {
+    "id": "H12",
+    "prompt": "How many moles of MgO form from 4.0000 mol Mg and 1.9998 mol O2?",
+    "expected": {
+      "status": "solved",
+      "value": 3.9996,
+      "unit": "mol MgO"
+    },
+    "actual": {
+      "status": "solved",
+      "skill": "reaction_yield",
+      "answer_value": 3.9996,
+      "answer_unit": "mol MgO",
+      "display": "3.9996 mol MgO",
+      "worked_steps": [
+        "4 mol Mg × (2 mol MgO / 2 mol Mg) = 4 mol MgO possible.",
+        "1.9998 mol O2 × (2 mol MgO / 1 mol O2) = 3.9996 mol MgO possible.",
+        "O2 sets the maximum product amount. Compare both product amounts and use the smaller value."
+      ],
+      "observations": [
+        "Balanced reaction: 2 Mg + O2 → 2 MgO",
+        "4.0000 mol → Mg",
+        "1.9998 mol → O2"
+      ],
+      "display_precision": "5 significant digits from written inputs; unmarked integer trailing zeros counted as given."
+    },
+    "pass": true
+  },
+  {
+    "id": "H13",
+    "prompt": "Find the molarity of 0.100 mol NaCl in 250.0 mL of solution.",
+    "expected": {
+      "status": "solved",
+      "value": 0.4,
+      "unit": "mol/L NaCl"
+    },
+    "actual": {
+      "status": "clarify",
+      "question": "For this FeBr3 example, supply the FeBr3 mass or moles and the final total solution volume.",
+      "observations": []
+    },
+    "pass": false
+  },
+  {
+    "id": "H14",
+    "prompt": "Find the molarity of 0.100 mol NaCl in 250.0 mL of water.",
+    "expected": {
+      "status": "clarify",
+      "value": null,
+      "unit": null
+    },
+    "actual": {
+      "status": "clarify",
+      "question": "For this FeBr3 example, supply the FeBr3 mass or moles and the final total solution volume.",
+      "observations": []
+    },
+    "pass": true
+  },
+  {
+    "id": "H15",
+    "prompt": "Where did 0.500 come from?",
+    "expected": {
+      "status": "clarify",
+      "value": null,
+      "unit": null
+    },
+    "actual": {
+      "status": "clarify",
+      "question": "This prototype handles MgO or FeCl3 formation, FeBr3 molarity, and explicit unit conversions. Please route this question to another method.",
+      "observations": []
+    },
+    "pass": true
+  },
+  {
+    "id": "H16",
+    "prompt": "Theoretical yield: how many moles of FeCl3 can form from 4.60 mol Cl2 and excess Fe?",
+    "expected": {
+      "status": "solved",
+      "value": 3.0666666666666664,
+      "unit": "mol FeCl3"
+    },
+    "actual": {
+      "status": "solved",
+      "skill": "reaction_yield",
+      "answer_value": 3.0666666666666664,
+      "answer_unit": "mol FeCl3",
+      "display": "3.07 mol FeCl3",
+      "worked_steps": [
+        "4.6 mol Cl2 × (2 mol FeCl3 / 3 mol Cl2) = 3.06667 mol FeCl3 possible.",
+        "Cl2 sets the maximum product amount. The problem supplies the other reactant in excess."
+      ],
+      "observations": [
+        "Balanced reaction: 2 Fe + 3 Cl2 → 2 FeCl3",
+        "4.60 mol → Cl2",
+        "Fe explicitly in excess"
+      ],
+      "display_precision": "3 significant digits from written inputs; unmarked integer trailing zeros counted as given."
+    },
+    "pass": true
+  },
+  {
+    "id": "H17",
+    "prompt": "How many moles of MgO form from 1.50 mol Mg and 0.500 mol O2, with 0.200 mol already made?",
+    "expected": {
+      "status": "clarify",
+      "value": null,
+      "unit": null
+    },
+    "actual": {
+      "status": "clarify",
+      "question": "Label each starting mass or mole amount with its reactant name, once per reactant.",
+      "observations": []
+    },
+    "pass": true
+  },
+  {
+    "id": "H18",
+    "prompt": "How many moles of MgO can I make from 1.50 mol Mg and 0.500 mol O2 at STP?",
+    "expected": {
+      "status": "solved",
+      "value": 1,
+      "unit": "mol MgO"
+    },
+    "actual": {
+      "status": "solved",
+      "skill": "reaction_yield",
+      "answer_value": 1.0,
+      "answer_unit": "mol MgO",
+      "display": "1.00 mol MgO",
+      "worked_steps": [
+        "1.5 mol Mg × (2 mol MgO / 2 mol Mg) = 1.5 mol MgO possible.",
+        "0.5 mol O2 × (2 mol MgO / 1 mol O2) = 1 mol MgO possible.",
+        "O2 sets the maximum product amount. Compare both product amounts and use the smaller value."
+      ],
+      "observations": [
+        "Balanced reaction: 2 Mg + O2 → 2 MgO",
+        "1.50 mol → Mg",
+        "0.500 mol → O2"
+      ],
+      "display_precision": "3 significant digits from written inputs; unmarked integer trailing zeros counted as given."
+    },
+    "pass": true
+  },
+  {
+    "id": "H19",
+    "prompt": "How many moles of magnesum oxide form from 1.50 mol magnesium and 0.500 mol oxygen gas?",
+    "expected": {
+      "status": "solved",
+      "value": 1,
+      "unit": "mol MgO"
+    },
+    "actual": {
+      "status": "clarify",
+      "question": "This prototype handles MgO or FeCl3 formation, FeBr3 molarity, and explicit unit conversions. Please route this question to another method.",
+      "observations": []
+    },
+    "pass": false
+  },
+  {
+    "id": "H20",
+    "prompt": "How many grams of MgO form from 1.50 mol Mg and 12.0 L O2?",
+    "expected": {
+      "status": "clarify",
+      "value": null,
+      "unit": null
+    },
+    "actual": {
+      "status": "clarify",
+      "question": "For the gas-law route, give one volume labeled O2, its pressure and its temperature.",
+      "observations": []
+    },
+    "pass": true
+  },
+  {
+    "id": "H21",
+    "prompt": "Using 1.50 mol Mg and 0.500 mol O2, how many moles of MgO have been produced after five minutes?",
+    "expected": {
+      "status": "clarify",
+      "value": null,
+      "unit": null
+    },
+    "actual": {
+      "status": "solved",
+      "skill": "reaction_yield",
+      "answer_value": 1.0,
+      "answer_unit": "mol MgO",
+      "display": "1.00 mol MgO",
+      "worked_steps": [
+        "1.5 mol Mg × (2 mol MgO / 2 mol Mg) = 1.5 mol MgO possible.",
+        "0.5 mol O2 × (2 mol MgO / 1 mol O2) = 1 mol MgO possible.",
+        "O2 sets the maximum product amount. Compare both product amounts and use the smaller value."
+      ],
+      "observations": [
+        "Balanced reaction: 2 Mg + O2 → 2 MgO",
+        "1.50 mol → Mg",
+        "0.500 mol → O2"
+      ],
+      "display_precision": "3 significant digits from written inputs; unmarked integer trailing zeros counted as given."
+    },
+    "pass": false
+  },
+  {
+    "id": "H22",
+    "prompt": "Write the moles of MgO from 1.50 mol Mg and 0.500 mol O2 when reaction is 50% complete.",
+    "expected": {
+      "status": "clarify",
+      "value": null,
+      "unit": null
+    },
+    "actual": {
+      "status": "clarify",
+      "question": "Please isolate the requested calculation. This prototype needs a separate method for purity, yield corrections, leftover material, dilution, hydrates, or gas mixtures.",
+      "observations": []
+    },
+    "pass": true
+  },
+  {
+    "id": "H23",
+    "prompt": "How many moles of MgO can I make if Mg is in excess and I supply 0.500 mol oxygen gas?",
+    "expected": {
+      "status": "solved",
+      "value": 1,
+      "unit": "mol MgO"
+    },
+    "actual": {
+      "status": "solved",
+      "skill": "reaction_yield",
+      "answer_value": 1.0,
+      "answer_unit": "mol MgO",
+      "display": "1.00 mol MgO",
+      "worked_steps": [
+        "0.5 mol O2 × (2 mol MgO / 1 mol O2) = 1 mol MgO possible.",
+        "O2 sets the maximum product amount. The problem supplies the other reactant in excess."
+      ],
+      "observations": [
+        "Balanced reaction: 2 Mg + O2 → 2 MgO",
+        "0.500 mol → O2",
+        "Mg explicitly in excess"
+      ],
+      "display_precision": "3 significant digits from written inputs; unmarked integer trailing zeros counted as given."
+    },
+    "pass": true
+  },
+  {
+    "id": "H24",
+    "prompt": "How many grams of O2 remain after 1.50 mol Mg and 0.500 mol O2 form MgO?",
+    "expected": {
+      "status": "solved",
+      "value": 0,
+      "unit": "g O2"
+    },
+    "actual": {
+      "status": "solved",
+      "skill": "excess_remaining",
+      "answer_value": 0.0,
+      "answer_unit": "g O2",
+      "display": "0.00 g O2",
+      "worked_steps": [
+        "1.5 mol Mg × (2 mol MgO / 2 mol Mg) = 1.5 mol MgO possible.",
+        "0.5 mol O2 × (2 mol MgO / 1 mol O2) = 1 mol MgO possible.",
+        "O2 sets the maximum product amount. Compare both product amounts and use the smaller value.",
+        "Consumed = 1 mol MgO × (1 mol O2 / 2 mol MgO) = 0.5 mol O2.",
+        "Remaining = 0.5 − 0.5 = 0 mol O2.",
+        "Convert remaining moles × (31.998 g / 1 mol) to grams."
+      ],
+      "observations": [
+        "Balanced reaction: 2 Mg + O2 → 2 MgO"
+      ],
+      "display_precision": "3 significant digits from written inputs; unmarked integer trailing zeros counted as given."
+    },
+    "pass": true
+  }
+]
