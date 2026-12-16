@@ -1,0 +1,25 @@
+/* Reveal the active tab's close control along with its focused label. */
+#workspace-tabs [role=tab] { scroll-margin-inline-end: 2.5rem; }
+.workspace-resource .bridge-pdf-head {
+  display:flex; flex-wrap: wrap; gap:.25rem .6rem; align-items:center;
+  justify-content:space-between; padding:.65rem .85rem .25rem;
+}
+.bridge-pdf-head h3 { margin:0; font-size:.94rem; }
+.bridge-pdf-controls {
+  display:flex; flex-wrap:wrap; align-items:center; gap:3px; padding:.3rem .5rem;
+  font-size:.83rem; font-variant-numeric:tabular-nums;
+}
+.bridge-pdf-controls[hidden],.bridge-pdf-status[hidden] { display:none; }
+.bridge-pdf-controls span { padding:0 .2rem; }
+.bridge-pdf-controls button {
+  min-width:40px; min-height:42px; padding:.2rem; border:1px solid #cedef1;
+  color:#053875; background:#f4f8ff; font-size:1.25rem; border-radius:10px;
+}
+.bridge-pdf-controls button:nth-of-type(3) { margin-left:auto; }
+.bridge-pdf-controls button:nth-of-type(4) { font-size:.8rem; width:52px; }
+.bridge-pdf-controls button:disabled { opacity:.45; cursor:default; }
+.bridge-pdf-controls button:enabled:hover { background:#e5efff; }
+.bridge-pdf-view { position:relative; overflow:auto; min-height:0; flex:1; padding:8px; background:#e5ebf3; overscroll-behavior:contain; }
+.bridge-pdf-view canvas { display:block; height:auto; max-width:none; margin:0 auto; background:white; box-shadow:0 1px 4px #10294e26; }
+.bridge-pdf-status { margin:0; padding:.6rem .8rem; font-size:.85rem; }
+.bridge-pdf-accessible { position:absolute; inset:0 auto auto 0; margin:0; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); }

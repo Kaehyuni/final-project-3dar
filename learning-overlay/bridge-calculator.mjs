@@ -9,7 +9,13 @@ export function calculatorPosition(view,box,position,top){
           y:Math.max(y,Math.min(position?.y??top+gap,bottom))};
 }
 
-function movable(panel,grip,form){
+export function movable(panel,grip,form,startLeft=false){
+  panel.classList.add('bridge-floating');
+  const foreground=()=>{
+    for(const tool of document.querySelectorAll('.bridge-floating'))tool.classList.toggle('bridge-front',tool===panel);
+  };
+  panel.addEventListener('pointerdown',foreground);
+  panel.addEventListener('focusin',foreground);
   const viewport=window.visualViewport;
   const bar=document.querySelector('.workspace-bar');
   let position=null,drag=null;
@@ -22,7 +28,7 @@ function movable(panel,grip,form){
     const limit=view.width<=600?Math.max(210,view.height*.46):view.height;
     panel.style.maxWidth=Math.max(0,view.width-2*gap)+'px';
     panel.style.maxHeight=Math.min(limit,view.height-2*gap,Math.max(220,available))+'px';
-    const {x,y}=calculatorPosition(view,panel.getBoundingClientRect(),position,top);
+    const {x,y}=calculatorPosition(view,panel.getBoundingClientRect(),position??(startLeft?{x:view.offsetLeft+gap}:null),top);
     panel.style.left=x+'px';
     panel.style.top=y+'px';
   }
@@ -66,6 +72,12 @@ const keyValues=['7','8','9','÷','(','4','5','6','×',')','1','2','3','−','x'
 const inserts={'÷':'/','×':'*','−':'-','√':'sqrt(','log':'log(','π':'pi'};
 const modes=[['calculate','Calculate'],['solve','Solve for x or y'],['simplify','Simplify'],['graph','Graph']];
 
+export function calculatorSnapshot(value,display){
+  const expression=value.trim();
+  if(!expression)return null;
+  return {expression,result:display?.expression===expression?display.result:''};
+}
+
 // These modules ship with the existing chat app. Load them from the same
 // location as BridgeAssist, without requiring its release bundle in Node.
 async function controls(container){
@@ -91,9 +103,10 @@ async function controls(container){
   const expression=node('label','Math expression');
   expression.append(input);
   container.replaceChildren(expression,preview,settings,run,result,keys);
-  let current;
+  let current,display;
   function edit(){
     current=null;
+    display=null;
     result.replaceChildren();
     input.removeAttribute('aria-invalid');
     preview.replaceChildren();
@@ -112,7 +125,7 @@ async function controls(container){
       else if(input.value.length-input.selectionEnd+input.selectionStart+value.length<=input.maxLength){
         input.setRangeText(value,input.selectionStart,input.selectionEnd,'end');
       }else return;
-      edit();
+      input.dispatchEvent(new Event('input',{bubbles:true}));
       if(!matchMedia('(pointer:coarse)').matches)input.focus({preventScroll:true});
     });
     keys.append(key);
@@ -124,6 +137,9 @@ async function controls(container){
     const {formatAnswer,...answer}=current;
     if(formatAnswer)answer.answer=formatAnswer(format.value);
     addMathResult(result,answer);
+    // Keep the text before typesetting. Reading the DOM back would turn
+    // superscripts into ordinary digits and lose the ^ in scientific notation.
+    display={expression:input.value.trim(),result:answer.answer};
   }
   format.addEventListener('change',render);
   container.addEventListener('submit',e=>{
@@ -139,6 +155,7 @@ async function controls(container){
       render();
     }catch(error){
       current=null;
+      display=null;
       input.setAttribute('aria-invalid','true');
       result.replaceChildren(node('p',error.message,{role:'alert'}));
     }
@@ -146,7 +163,7 @@ async function controls(container){
     const overflow=result.getBoundingClientRect().top-container.getBoundingClientRect().bottom;
     if(overflow>-60)container.scrollTop+=overflow+60;
   });
-  return input;
+  return {input,snapshot:()=>calculatorSnapshot(input.value,display)};
 }
 
 export function mountCalculator(host,form){
@@ -168,6 +185,8 @@ export function mountCalculator(host,form){
   grip.className='bridge-calc-grip';
   grip.title='Drag to move. Use arrow keys to move or Home to dock.';
   grip.setAttribute('aria-description',grip.title);
+  const attach=button('Attach to chat','Attach to chat');
+  attach.id='bridge-calc-attach';
   const minimize=button('−','Minimize calculator');
   const close=button('×','Close calculator');
   const body=document.createElement('form');
@@ -175,7 +194,10 @@ export function mountCalculator(host,form){
   minimize.setAttribute('aria-controls',body.id);
   opener.setAttribute('aria-controls',panel.id);
   opener.setAttribute('aria-expanded','false');
-  panel.append(head,body);
+  const note=document.createElement('p');
+  note.id='bridge-calc-note';
+  note.setAttribute('role','status');
+  panel.append(head,note,body);
   document.body.append(panel);
   const place=movable(panel,grip,form);
   function collapse(value){
@@ -197,23 +219,49 @@ export function mountCalculator(host,form){
   panel.addEventListener('keydown',e=>{
     if(e.key==='Escape'){e.preventDefault();e.stopPropagation();hide();}
   });
-  let ready;
-  // The old listener on this button opens a modal and submits to chat.
-  // Intercept only this launch action, before its bubbling listener.
-  opener.addEventListener('click',async e=>{
-    e.preventDefault();e.stopImmediatePropagation();
+  let ready,fields;
+  async function open(hint=''){
+    note.textContent=hint;
     panel.hidden=false;
     opener.setAttribute('aria-expanded','true');
     collapse(false);
     try{
       ready??=controls(body);
-      const input=await ready;
+      fields=await ready;
       if(panel.hidden||body.hidden)return;
+      if(hint)body.scrollTop=0;
       place();
-      (matchMedia('(pointer:coarse)').matches?grip:input).focus({preventScroll:true});
+      (matchMedia('(pointer:coarse)').matches?grip:fields.input).focus({preventScroll:true});
     }catch{
       ready=null;
       body.textContent='The calculator could not load. Close it and try again.';
     }
+  }
+  // The old listener on this button opens a modal and submits to chat.
+  // Intercept only this launch action, before its bubbling listener.
+  opener.addEventListener('click',e=>{
+    e.preventDefault();e.stopImmediatePropagation();
+    open();
   },true);
+  body.addEventListener('input',()=>{note.textContent='';});
+  attach.addEventListener('click',()=>{
+    const snapshot=fields?.snapshot();
+    if(!snapshot){
+      open('Enter a calculation, then choose Attach to chat. You can include a result by pressing Calculate first.');
+      return;
+    }
+    try{
+      if(!form.bridgeAttachCalculation(snapshot))return;
+      note.textContent='';
+      if(!panel.hidden&&matchMedia('(max-width:600px)').matches)collapse(true);
+    }catch{
+      open('Could not attach this calculation. Try a shorter expression or paste it in the chat.');
+    }
+  });
+  form.querySelector('.clear-chat')?.addEventListener('click',()=>{
+    if(fields){
+      fields.input.value='';
+      fields.input.dispatchEvent(new Event('input',{bubbles:true}));
+    }
+  });
 }

@@ -86,6 +86,14 @@ test('worksheet fallback applies once to the real chat source and detects routin
     assert.equal(built.match(/worksheet\.showSteps/g).length,1);
     assert.ok(built.indexOf('worksheet.showSteps')<built.indexOf('const math=calculatorMode?'));
     assert.match(built,/form\.bridgeStudy/);
+    // Capture attachment status while a photo or document still owns
+    // the turn. A failed resolution can replace the worksheet with null.
+    assert.match(built,/const attachmentTurn=Boolean\(imageTurn\|\|worksheet\?\.attachment\)/);
+    assert.ok(built.indexOf('const attachmentTurn=')<built.indexOf('worksheet=await worksheet.resolveProblem()'));
+    assert.ok(built.includes('new URLSearchParams(attachmentTurn?{course}:{q,course})'));
+    assert.ok(built.includes('searchParams(clean.slice(0,320),courseSelect.value)'));
+    assert.ok(built.includes('searchParams(videoRequest.query,videoRequest.course||courseSelect.value)'));
+    assert.doesNotMatch(built,/new URLSearchParams\(\{q:(?:clean|videoRequest)/);
     for(const channel of ['library','learning','exam']){
       assert.ok(built.includes("await form.bridgeRecord?.('"+channel+"'"),channel);
     }

@@ -1,3 +1,4 @@
+import {precisionNote} from './bridge-precision.mjs';
 import {formulaFor} from './bridge-formulas.mjs';
 import {renderBreakdown} from './bridge-breakdown.mjs';
 import {parseEquation,countAtoms} from './bridge-atoms.mjs';
@@ -382,6 +383,8 @@ export function renderWorksheet(plan,question=plan.question){
   if(question)guide.append(renderBreakdown(plan.correctedQuestion||question));
   template.append(heading);
   if(plan.prompt)template.append(part('p',plan.prompt));
+  const direction=precisionNote(question,plan);
+  if(direction)template.append(part('p',direction,'bridge-rounding-note'));
   if(plan.steps.some(step=>step.start||step.rows?.some(row=>row.start))){
     template.append(part('p','Fill in your own numbers. Flip a factor to swap its top and bottom. The unit check looks at placement only.'));
   }else if(plan.steps.some(step=>!step.model)){

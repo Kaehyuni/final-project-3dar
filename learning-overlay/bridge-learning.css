@@ -1,3 +1,7 @@
+@import './bridge-message-actions.css';
+@import './bridge-handouts.css';
+@import './bridge-elements.css';
+@import './bridge-periodic.css';
 .bridge-practice-page { max-width: 74rem; margin: auto; padding: 1.2rem; color: #132947; font: 1rem/1.55 system-ui, sans-serif; }
 .bridge-practice-page h1 { line-height: 1.15; }
 .bridge-practice-page nav, .bridge-learning-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .65rem; }
@@ -360,3 +364,38 @@ dialog.bridge-learning { max-width: 33rem; width: calc(100% - 3rem); box-sizing:
   background:#083d80; color:white; font-weight:700; border-radius:.6rem; padding:.55rem .85rem; min-height:44px;
 }
 #workspace-assistant .bridge-photo-review p:empty { display:none; }
+
+/* Follow-up explanations stay with the worksheet in the conversation. */
+#workspace-assistant .bridge-feedback {
+  max-width:44rem; margin-top:.85rem; overflow-wrap:anywhere;
+  font-variant-numeric:tabular-nums;
+}
+#workspace-assistant .bridge-feedback section { padding:.6rem 0; }
+#workspace-assistant .bridge-feedback section + section { border-top:1px solid #dae5f3; }
+#workspace-assistant .bridge-feedback h4 {
+  margin:0; font-size:.98rem; color:#103c72; line-height:1.45;
+}
+#workspace-assistant .bridge-feedback section p { margin:.34rem 0; line-height:1.55; }
+#workspace-assistant .bridge-feedback section:first-child,
+:is(#workspace-assistant,.bridge-learning-card) .bridge-rounding-note {
+  border-radius:.75rem; background:#eff6ff; padding:.75rem 1rem; margin-bottom:.6rem;
+  color:#162f54;
+}
+#workspace-assistant .bridge-feedback section:first-child + section { border:0; }
+#workspace-assistant :is(.bridge-feedback button,.bridge-edit-scan) {
+  display:inline-flex; min-height:44px; padding:.5rem .8rem; margin:.25rem .5rem .25rem 0;
+  align-items:center; font:inherit; font-size:.9rem; font-weight:650; color:#064184;
+  background:white; border:1px solid #afc7e5; border-radius:.7rem; cursor:pointer;
+}
+#workspace-assistant :is(.bridge-edit-scan,.bridge-photo-review)[hidden] { display:none!important; }
+#workspace-assistant .bridge-photo-review textarea { font-size:1rem; }
+#workspace-assistant .chat-message.assistant:has(.bridge-photo-review:not([hidden])) {
+  width:100%; min-width:0; box-sizing:border-box;
+}
+#workspace-assistant .bridge-photo-review .bridge-compare-photo {
+  display:grid; justify-items:center; gap:.3rem; width:100%; margin:0 0 .65rem; padding:.4rem;
+  color:#0a417d; background:#fff; border:1px solid #c1d5ef; font-size:.8rem; cursor:zoom-in;
+}
+#workspace-assistant .bridge-compare-photo img {
+  display:block; max-width:100%; max-height:min(22dvh,11rem); object-fit:contain; min-width:0;
+}

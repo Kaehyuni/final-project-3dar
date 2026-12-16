@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {cp,mkdtemp,readFile,rm,writeFile} from 'node:fs/promises';
+import {mkdir,cp,mkdtemp,readFile,rm,writeFile} from 'node:fs/promises';
 import {join} from 'node:path';
 import {tmpdir} from 'node:os';
 import {pathToFileURL} from 'node:url';
@@ -17,7 +17,15 @@ async function fixture(t){
   const tmp=await mkdtemp(join(tmpdir(),'bridge-workspace-'));
   t.after(()=>rm(tmp,{recursive:true,force:true}));
   await write(tmp,'assistant.html',assistant);
+  await mkdir(join(tmp,'js'));
+  const workspace='js/assistant-workspace.js';
+  await write(tmp,workspace,source.files.find(file=>file.path===workspace).content);
   await applyBridgeLearning(tmp);
+  const dock=await read(tmp,workspace);
+  assert.match(dock,/host\.bridgeDock = /);
+  assert.match(dock,/if \(tab\.resource\.tool\) continue/);
+  await applyBridgeLearning(tmp);
+  assert.equal(await read(tmp,workspace),dock);
   // Exercise the actual chat markup with tiny modules that can run without a DOM.
   const files={
     'js/assistant-workspace.js':`import {events} from './shared.mjs?v=1'; events.push('workspace');`,

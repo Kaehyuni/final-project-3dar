@@ -9,7 +9,7 @@ const subscripts='₀₁₂₃₄₅₆₇₈₉';
 const positive=n=>Number.isSafeInteger(n)&&n>0;
 const validSide=side=>Array.isArray(side)&&side.length>0&&side.length<=16;
 
-function formulaAtoms(formula){
+export function formulaAtoms(formula){
   if(typeof formula!=='string'||!formula||formula.length>160)return null;
   // Convert only subscript digits. Superscripts, ionic charges and hydrate
   // separators must never silently turn into neutral atom counts.

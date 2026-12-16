@@ -4,11 +4,19 @@ export function subscriptCandidates({text,blocks}) {
   const hits=[];
   let cursor=0;
   for(const block of blocks??[])for(const paragraph of block.paragraphs)for(const line of paragraph.lines){
+    const raw=line.text?.trim();
+    const offset=raw?text.indexOf(raw,cursor):cursor;
+    if(offset<0)continue;
+    const before=hits.length;
+    cursor=offset;
     const symbols=line.words.flatMap(word=>word.symbols??[]);
     const base=line.baseline;
     for(const [i,s] of symbols.entries()){
       while(cursor<text.length&&/\s/.test(text[cursor]))cursor++;
-      if(!s.text||!text.startsWith(s.text,cursor))return [];
+      if(!s.text||!text.startsWith(s.text,cursor)){
+        hits.length=before;
+        break;
+      }
       const start=cursor;
       cursor+=s.text.length;
       if(!base||!i||!/^\d$|^[,;:.]$/.test(s.text))continue;
@@ -23,11 +31,33 @@ export function subscriptCandidates({text,blocks}) {
       hits.push({start,end,bbox:b,original:s.text});
       if(hits.length>64)return [];
     }
+    if(raw)cursor=offset+raw.length;
   }
   return hits;
 }
 
 export function restoreSubscripts(text,hits,recognition){
+  // Each crop was centered in its own 48px cell. Locate recognized
+  // digits by position, even if another cell was skipped or split in two.
+  if(recognition.blocks?.length){
+    const cells=hits.map(()=>[]);
+    for(const block of recognition.blocks)for(const para of block.paragraphs)for(const line of para.lines){
+      for(const word of line.words)for(const s of word.symbols??[]){
+        if(!s.bbox)continue;
+        const center=(s.bbox.x0+s.bbox.x1)/2;
+        const i=Math.round((center-36)/48);
+        if(cells[i]&&Math.abs(center-36-i*48)<18)cells[i].push(s);
+      }
+    }
+    for(let i=hits.length-1;i>=0;i--){
+      const {start,end,original}=hits[i];
+      if(cells[i].length!==1)continue;
+      const {text:digit,confidence}=cells[i][0];
+      if(!(confidence>=80)||!/^\d$/.test(digit)||(/\d/.test(original)&&original!==digit))continue;
+      text=text.slice(0,start)+'₀₁₂₃₄₅₆₇₈₉'[Number(digit)]+text.slice(end);
+    }
+    return text;
+  }
   const digits=recognition.text.replace(/\s/g,'');
   if(!hits.length||!(recognition.confidence>=80)||digits.length!==hits.length||!/^[0-9]+$/.test(digits))return text;
   // A disagreement with an already legible digit suggests alignment was lost.

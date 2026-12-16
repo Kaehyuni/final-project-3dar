@@ -1,0 +1,41 @@
+#workspace-assistant .chat-actions button.open-periodic { white-space:nowrap; }
+#workspace-assistant .open-periodic span+span { display:none; }
+#workspace-assistant .chat-actions .open-periodic[aria-expanded=true] { background:#dceafa; border-color:#6998d4; }
+@media(min-width:362px) and (max-width:405px) {
+  #workspace-assistant .chat-actions button:is(.open-periodic,.open-calculator) {
+    padding-inline:.38rem; font-size:.71rem;
+  }
+}
+@media(max-width:361px) {
+  #workspace-assistant .chat-actions button.open-periodic span:first-child { display:none; }
+  #workspace-assistant .chat-actions button.open-periodic span+span { display:inline; }
+}
+#bridge-periodic {
+  position:fixed; z-index:30; display:flex; flex-direction:column; width:48rem; height:33rem;
+  overflow:hidden; border:1px solid #aec3dd; border-radius:16px; color:#173457;
+  background:white; box-shadow:0 9px 28px #112f5729,0 2px 6px #112f5714;
+}
+#bridge-periodic[hidden], #bridge-periodic button[hidden] { display:none; }
+#bridge-periodic.bridge-front, #bridge-calculator.bridge-front { z-index:31; }
+.bridge-periodic-head {
+  display:flex; align-items:center; gap:4px; flex:none; padding:2px 4px; background:#eaf2fd;
+  border-bottom:1px solid #d2deed;
+}
+.bridge-periodic-head button, .bridge-periodic-dock > button {
+  background:transparent; border:0; border-radius:9px; color:#123d73; padding:0 10px;
+  line-height:1.3; font-family:inherit; font-weight:700; font-size:.82rem;
+  min-width:40px; min-height:40px; margin:0;
+}
+.bridge-periodic-head button:last-child { font-size:1.35rem; font-weight:500; }
+.bridge-periodic-head .bridge-periodic-grip {
+  display:flex; align-items:center; flex:1; gap:8px; padding:0 8px; touch-action:none;
+  user-select:none; -webkit-user-select:none; cursor:grab; font-size:.95rem; color:#173457;
+}
+.bridge-periodic-grip::before {
+  content:''; width:12px; height:18px; flex:none;
+  background:radial-gradient(circle,#557499 1.35px,transparent 1.6px) 0 0/6px 6px;
+}
+.bridge-periodic-head .bridge-periodic-grip:active { cursor:grabbing; }
+.bridge-periodic-head button:hover, .bridge-periodic-dock > button:hover { background:#d8e6f9; }
+.bridge-periodic-dock { display:flex; flex:1; flex-direction:column; min-height:0; min-width:0; }
+.bridge-periodic-dock > button { align-self:flex-end; margin:2px 6px 0; flex:none; }

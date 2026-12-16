@@ -1,3 +1,4 @@
+import {withPeriodicDock} from './learning-overlay/bridge-dock-build.mjs';
 import { prepareStartup } from './learning-overlay/bridge-startup-build.mjs';
 import { mkdir, readFile, writeFile, copyFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
@@ -6,17 +7,33 @@ import { fileURLToPath } from 'node:url';
 export async function applyBridgeLearning(publish) {
   const source = fileURLToPath(new URL('./learning-overlay/',import.meta.url));
   const destinations = {
+    'bridge-message-actions.mjs':'js/bridge-message-actions.mjs',
+    'bridge-message-actions.css':'js/bridge-message-actions.css',
+    'bridge-handouts.mjs':'js/bridge-handouts.mjs',
+    'bridge-handouts.css':'js/bridge-handouts.css',
     'bridge-practice.html':'study/chemistry-setup.html',
     'bridge-learning.mjs':'js/bridge-learning.mjs',
     'bridge-learning-core.mjs':'js/bridge-learning-core.mjs',
     'bridge-learning.css':'js/bridge-learning.css',
     'bridge-practice.json':'data/bridge-practice.json',
     'bridge-reader.mjs':'js/bridge-reader.mjs',
+    'bridge-attach.mjs':'js/bridge-attach.mjs',
+    'bridge-work-check.mjs':'js/bridge-work-check.mjs',
+    'bridge-precision.mjs':'js/bridge-precision.mjs',
+    'bridge-conversation.mjs':'js/bridge-conversation.mjs',
+    'bridge-faculty.mjs':'js/bridge-faculty.mjs',
     'bridge-scan.mjs':'js/bridge-scan.mjs',
     'bridge-scan.css':'js/bridge-scan.css',
     'bridge-image-turn.mjs':'js/bridge-image-turn.mjs',
     'bridge-reader-guard.mjs':'js/bridge-reader-guard.mjs',
     'bridge-molar.mjs':'js/bridge-molar.mjs',
+    'bridge-element-data.mjs':'js/bridge-element-data.mjs',
+    'bridge-elements.mjs':'js/bridge-elements.mjs',
+    'bridge-elements.css':'js/bridge-elements.css',
+    'bridge-periodic.mjs':'js/bridge-periodic.mjs',
+    'bridge-periodic.css':'js/bridge-periodic.css',
+    'bridge-reference.mjs':'js/bridge-reference.mjs',
+    'bridge-ions.mjs':'js/bridge-ions.mjs',
     'bridge-calculator.mjs':'js/bridge-calculator.mjs',
     'bridge-calculator.css':'js/bridge-calculator.css',
     'bridge-atoms.mjs':'js/bridge-atoms.mjs',
@@ -54,7 +71,14 @@ export async function applyBridgeLearning(publish) {
       .replace('</head>','  <link rel="stylesheet" href="/js/bridge-learning.css">\n  <link rel="stylesheet" href="/js/bridge-calculator.css">\n  <link rel="stylesheet" href="/js/bridge-scan.css">\n  <script type="module" src="/js/bridge-reader.mjs"></script>\n</head>')
       .replace(anchor,anchor+'\n      <a class="bridge-practice-link" id="bridge-chemistry-practice" href="/study/chemistry-setup.html">Chemistry practice</a>'));
   } else if(updated!==html) await writeFile(assistant,updated);
-  return ['assistant.html',...Object.values(destinations)];
+  const files=['assistant.html',...Object.values(destinations)];
+  if(html.includes('id="workspace-materials"')){
+    const workspace='js/assistant-workspace.js';
+    const file=join(publish,workspace);
+    await writeFile(file,withPeriodicDock(await readFile(file,'utf8')));
+    files.push(workspace);
+  }
+  return files;
 }
 
 // The original chat source is a checksummed entry in bridgeassist-site-overrides.json.
@@ -100,22 +124,42 @@ export async function installWorksheetFallback(publish) {
    clean=worksheet.message;
   }else worksheet=form.bridgeWorksheet?.message===clean ? form.bridgeWorksheet :
     !calculatorMode&&!bankQuestion&&libraryPosition===undefined&&!selection&&!coachedAction&&!examItemId
-      ? form.bridgeStudy?.(clean) : null;`;
+      ? form.bridgeStudy?.(clean) : null;
+  const attachmentTurn=Boolean(imageTurn||worksheet?.attachment);
+  const searchParams=(q,course)=>new URLSearchParams(attachmentTurn?{course}:{q,course});`;
   if(source.includes(snapshot))return path;
   for(const anchor of [capture,userTurn,clearInput,delay,submit,study]){
     if(source.split(anchor).length!==2)throw Error('BridgeAssist routing changed. Review the worksheet fallback before publishing.');
   }
   const library='  function showLibrary(reply){';
+  const examAnswer='await examChat.respond(clean,courseSelect.value';
+  // A failed local lookup can still offer study and video links. Keep
+  // text extracted from a photo or document out of their URLs and history.
+  const studyQuery='new URLSearchParams({q:clean.slice(0,320),course:courseSelect.value})';
+  const videoQuery='new URLSearchParams({q:videoRequest.query,course:videoRequest.course||courseSelect.value})';
+  if([studyQuery,videoQuery].some(anchor=>source.split(anchor).length!==2)){
+    throw Error('Review the attachment privacy integration before publishing.');
+  }
+  // Even a search routed through the old syllabus tools must not append
+  // an instructor's contact details to the conversation or transcript.
+  const contact=source.match(/if\(s\.contact\?\.email\).*?(?=links\(el,\[\[publicationStatus)/)?.[0];
+  const office=source.match(/el=message\('assistant','Office hours are not included here\..*/)?.[0];
+  if(!contact||!office)throw Error('Review the chat faculty privacy integration before publishing.');
   const worked="   const worked=reply.kind===";
   const learning="     longVideoReply=message('assistant',learning.text);";
   const exam="     longVideoReply=message('assistant',exam.text);";
   const calls=['showLibrary(exact);','showLibrary(libraryReply);','showLibrary(related);'];
-  for(const anchor of [library,worked,learning,exam,...calls]){
+  for(const anchor of [library,worked,learning,exam,examAnswer,...calls]){
     if(source.split(anchor).length!==2)throw Error('Practice routing changed. Review the guided worksheet integration.');
   }
   // Leave the original coaches active for follow-up hints and new problems.
   const updated=source.replace(capture,snapshot)
+    .replace(studyQuery,'searchParams(clean.slice(0,320),courseSelect.value)')
+    .replace(videoQuery,'searchParams(videoRequest.query,videoRequest.course||courseSelect.value)')
+    .replace(contact,'')
+    .replace(office,"el=message('assistant','I can help identify courses and instructors, but I don’t share office hours or personal contact details.');")
     .replace(library,'  async function showLibrary(reply){')
+    .replace(examAnswer,'await examChat.respond(worksheet?.choice||clean,courseSelect.value')
     .replace(worked,`   const guide=await form.bridgeRecord?.('library',reply.record,clean);
    if(requestEpoch!==epoch)return;
    if(guide){
@@ -166,11 +210,11 @@ export async function installWorksheetFallback(publish) {
   }
   setWorking(true);`)
     .replace(delay,delay.replace("route!=='crisis'","!imageTurn&&route!=='crisis'"))
-    .replace(study,`   if(route==='study'&&worksheet?.resolveProblem){
+    .replace(study,`   if(worksheet?.resolveProblem&&(route==='study'||(worksheet.attachment||worksheet.faculty)&&!['crisis','counseling'].includes(route))){
     worksheet=await worksheet.resolveProblem();
     if(requestEpoch!==epoch)return;
    }
-   if((route==='study'||worksheet?.keepContext&&route!=='crisis')&&worksheet?.prompt){
+   if((route==='study'||worksheet?.keepContext&&!['crisis','counseling'].includes(route))&&worksheet?.prompt){
     libraryHandled=true;
     if(!worksheet.keepContext){
      libraryTutor.reset();
