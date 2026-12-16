@@ -171,6 +171,9 @@ function conversion(row,title,index,formula){
   const signed=/^(?:k?J|°C|Δ)/.test(row.start);
   if(signed)for(const slot of [start,result])slot.firstChild.inputMode='text';
   const num=cell('Factor',row.top),den=cell('Factor',row.bottom);
+  if(row.scientific||(row.start==='nm'&&row.end==='m')){
+    for(const slot of [start,num,den,result])slot.firstChild.inputMode='text';
+  }
   const factor=part('span','','learning-fraction');
   const chain=part('div','','bridge-chain');
   chain.append(start,part('span','×'),factor,part('span','='),result);
@@ -243,10 +246,15 @@ export function checkCounts(model,values,totals){
   const uneven=[];
   for(const symbol of model.elements){
     for(const i of [0,1]){
-      const quantity=amount(totals[symbol][i]);
+      const raw=totals[symbol][i].trim();
+      const charge=symbol==='Charge';
+      const quantity=amount(charge?raw.replace(/^[+−-]/,''):raw);
+      if(charge&&quantity&&/^[−-]/.test(raw))quantity[0]*=-1;
       const side=i===0?'reactants':'products';
+      if(!quantity&&charge)return 'Enter the total signed charge for the '+side+'.';
       if(!quantity)return 'Enter the '+symbol+' count for the '+side+'.';
       if(quantity[0]*scale!==counts[symbol][i]*quantity[1]){
+        if(charge)return 'Recheck the total charge on the '+side+' side. Multiply each ion’s signed charge by its coefficient and add.';
         return 'Recount '+symbol+' on the '+side+' side. Multiply the coefficient by the subscript in each formula, then add.';
       }
     }
@@ -255,7 +263,7 @@ export function checkCounts(model,values,totals){
   if(uneven.length)return 'Your counts match the formulas. The two sides still differ for '+uneven.join(', ')+'. Adjust a coefficient and recount.';
   if(numbers.some(n=>n%scale))return 'Both sides match. Multiply every coefficient by the same number to clear the fractions.';
   if(numbers.reduce(gcd)>scale)return 'Both sides match. Reduce all coefficients to the smallest whole-number ratio.';
-  return 'Balanced. Each element has the same count on both sides.';
+  return model.ionic?'Balanced. The atoms and total charge agree on both sides.':'Balanced. Each element has the same count on both sides.';
 }
 function atomTable(model,cell){
   const table=part('table','','bridge-balance');
@@ -299,14 +307,14 @@ function worksheetBalance(model){
     equation.append(group);
   }
   const table=atomTable(model,(symbol,i)=>{
-    const input=field((i?'Products':'Reactants')+' · '+symbol+' atom count','','bridge-count');
+    const input=field((i?'Products':'Reactants')+' · '+(symbol==='Charge'?'total signed charge':symbol+' atom count'),'','bridge-count');
     input.placeholder='…';
     (counts[symbol]??=[]).push(input);
     return input;
   });
   const status=part('p','','bridge-count-note');
   status.setAttribute('role','status');
-  const check=action('Check counts','bridge-check-atoms',()=>{
+  const check=action(model.ionic?'Check atoms and charge':'Check counts','bridge-check-atoms',()=>{
     const totals=Object.fromEntries(model.elements.map(el=>[el,counts[el].map(input=>input.value)]));
     status.textContent=checkCounts(model,coefficients.map(input=>input.value),totals);
   });
@@ -316,7 +324,14 @@ function worksheetBalance(model){
   help.rel='noopener';
   const controls=part('div','','bridge-checks');
   controls.append(check,help);
-  board.append(equation,part('p','A blank coefficient means 1. Count the starting atoms first.'),table,controls,status);
+  if(model.ionic){
+    equation.tabIndex=0;
+    equation.setAttribute('aria-label','Net ionic equation. Scroll across to see both sides.');
+    board.classList.add('bridge-ionic');
+  }
+  board.append(equation,part('p',model.ionic?
+    'A blank coefficient means 1. Count the atoms, then add the signed charges on each side. Neutral molecules contribute zero.':
+    'A blank coefficient means 1. Count the starting atoms first.'),table,controls,status);
   board.addEventListener('input',()=>{status.textContent='';});
   return board;
 }
@@ -380,7 +395,7 @@ export function renderWorksheet(plan,question=plan.question){
   heading.tabIndex=-1;
   const list=part('ol');
   if(plan.formulaNote)guide.append(part('p',plan.formulaNote,'bridge-formula-note'));
-  if(question)guide.append(renderBreakdown(plan.correctedQuestion||question));
+  if(question)guide.append(renderBreakdown(plan.correctedQuestion||question,plan.statedGoal));
   template.append(heading);
   if(plan.prompt)template.append(part('p',plan.prompt));
   const direction=precisionNote(question,plan);

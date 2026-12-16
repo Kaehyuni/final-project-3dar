@@ -39,9 +39,23 @@ test('multi-part dissolution handles OCR noise without relying on a particular f
 test('example uses the combined mass for q and solute mass for moles',()=>{
   const plan=heatPlan('A salt dissolves in water. Find the heat of the solution in kJ and molar enthalpy of dissolution for a 5.20 g sample and a temperature drop.');
   check(plan);
-  assert.match(plan.example.steps[0].math,/94\.156 g \+ 5\.844 g = 100 g/);
-  assert.deepEqual(plan.example.steps[5].lines[0].slice(0,4),['5.844 g','1 mol','58.44 g','0.1 mol']);
-  assert.match(plan.example.answer,/−0\.4 kJ.*\+4 kJ\/mol/);
+  const [mass,delta,heat,kj,sign,moles,enthalpy]=plan.example.steps;
+  assert.equal(mass.math,'94.156 g + 5.844 g = 100.000 g');
+  assert.equal(delta.math,'22.50 °C − 23.50 °C = −1.00 °C');
+  assert.equal(heat.math,'100.000 g × 4.00 J/(g·°C) × (−1.00 °C) = −4.00 × 10² J');
+  assert.deepEqual(kj.lines[0],['−4.00 × 10² J','1 kJ','1000 J','−0.400 kJ','J']);
+  assert.equal(sign.math,'−1 × (−0.400 kJ) = 0.400 kJ');
+  assert.deepEqual(moles.lines[0].slice(0,4),['5.844 g','1 mol','58.44 g','0.1000 mol']);
+  assert.equal(enthalpy.math,'0.400 kJ ÷ 0.1000 mol = 4.00 kJ/mol');
+  assert.match(enthalpy.note,/three significant figures/);
+  assert.match(plan.example.answer,/−0\.400 kJ.*\+4\.00 kJ\/mol/);
+});
+
+test('alternative salt examples carry the unrounded solution heat into the enthalpy calculation',()=>{
+  const plan=heatPlan('NaCl dissolves in water at 23.50 °C. Find the molar enthalpy of dissolution.');
+  assert.match(plan.example.problem,/KCl/);
+  assert.equal(plan.example.steps.at(-1).math,'3.4085 kJ ÷ 0.2000 mol = 17.0425 kJ/mol');
+  assert.match(plan.example.answer,/−3\.41 kJ.*\+17\.0 kJ\/mol/);
 });
 
 test('solution heat alone stops before sign reversal or molar enthalpy',()=>{

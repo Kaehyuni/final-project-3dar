@@ -4,6 +4,7 @@ import {formulaAtoms} from './bridge-atoms.mjs';
 // the source pixels for symbols that can be smaller than a punctuation mark.
 const size=14;
 const alphabet='ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789()+→Δ°−=[]?';
+const labelLetters=[...'abcdefghijklmnopqrstuvwxyz','ln','rxn'];
 let templates;
 
 // Collect ink by connectivity, not by OCR offsets. Touching bounding boxes
@@ -43,15 +44,19 @@ function components({data,width:w,height:h},threshold=560){
   return marks;
 }
 
-function feature(box,w){
+export function glyphFeature(box,w){
   const pixels=new Float32Array(size*size);
   const sx=size/box.width,sy=size/box.height;
-  for(const k of box.ink){
-    const x=(k%w-box.left+.5)*sx-.5,y=(((k/w)|0)-box.top+.5)*sy-.5;
+  // A compressed subscript may be only a few pixels wide. Spread each
+  // pixel's weight across its enlarged footprint to avoid holes in the ink.
+  const samples=Math.ceil(Math.max(sx,sy)),weight=sx*sy/(samples*samples);
+  for(const k of box.ink)for(let a=0;a<samples;a++)for(let b=0;b<samples;b++){
+    const x=(k%w-box.left+(a+.5)/samples)*sx-.5;
+    const y=(((k/w)|0)-box.top+(b+.5)/samples)*sy-.5;
     const i=Math.floor(x),j=Math.floor(y);
     for(let v=j;v<=j+1;v++)for(let u=i;u<=i+1;u++){
       if(v<0||v>=size||u<0||u>=size)continue;
-      pixels[v*size+u]+=sx*sy*(1-Math.abs(u-x))*(1-Math.abs(v-y));
+      pixels[v*size+u]+=weight*(1-Math.abs(u-x))*(1-Math.abs(v-y));
     }
   }
   return {pixels,aspect:box.width/box.height};
@@ -74,13 +79,13 @@ function fontSamples(){
       for(const m of marks){
         const char=alphabet[Math.floor(m.left/stride)];
         if(m.height<7||m.width<3||!m.ink)continue;
-        samples.push({...feature(m,canvas.width),char});
+        samples.push({...glyphFeature(m,canvas.width),char});
       }
     }
   }
   // Bold math fonts sometimes join adjacent letters into one component.
   for(const face of ['"Times New Roman"','Georgia','Arial']){
-    for(const text of ['ΔH','rxn','kJ']){
+    for(const text of ['ΔH','rxn','kJ','ln']){
       for(const style of ['','italic','bold','bold italic']){
         c.clearRect(0,0,180,90);
         c.font=style+' 44px '+face;
@@ -89,7 +94,7 @@ function fontSamples(){
         if(!parts.length)continue;
         const left=Math.min(...parts.map(b=>b.left)),top=Math.min(...parts.map(b=>b.top));
         const width=Math.max(...parts.map(b=>b.right))-left+1,height=Math.max(...parts.map(b=>b.bottom))-top+1;
-        samples.push({...feature({left,top,width,height,ink:parts.flatMap(b=>[...b.ink])},180),char:text});
+        samples.push({...glyphFeature({left,top,width,height,ink:parts.flatMap(b=>[...b.ink])},180),char:text});
       }
     }
   }
@@ -99,7 +104,7 @@ function fontSamples(){
 
 function classify(box,width,options=null){
   if(!box.ink||box.width<2||box.height<4)return {char:'?',score:1};
-  const {pixels,aspect}=feature(box,width);
+  const {pixels,aspect}=glyphFeature(box,width);
   templates??=fontSamples();
   let char='?',score=1;
   for(const ref of templates){
@@ -186,6 +191,8 @@ export function pictureRows(image){
       else if(m.height<.24*h&&m.width<h*.3&&drop>-.19&&drop<.15)m.char='.';
       else if(drop>.14&&m.height<=.84*h){
         Object.assign(m,classify(m,image.width,'0123456789xyzfrnrxn'));
+        // Keep letter candidates separate so 'o' cannot displace an atom count.
+        m.letter=classify(m,image.width,labelLetters);
         m.level='low';
       }else if(drop<-.32&&m.height<.8*h){
         Object.assign(m,classify(m,image.width,'0123456789+°'));
@@ -193,6 +200,8 @@ export function pictureRows(image){
       }else Object.assign(m,classify(m,image.width));
       if(m.char==='−'&&drop<-.55)m.level='high';
       if(m.char==='0'&&m.width>m.height*.83&&m.level===undefined)m.char='O';
+      // A cap-height ring on the baseline cannot be a degree superscript.
+      if(m.char==='°'&&!m.level&&m.height>=.85*h&&Math.abs(drop)<.12)m.char='O';
       delete m.ink;
     }
   }
@@ -207,6 +216,27 @@ function glyphText(m){
   if(m.level==='high')return ordinal(m)??m.char;
   if(m.level==='low')return digits[m.char]??'_'+m.char;
   return m.char;
+}
+
+// Heat labels may have adjacent letters joined in bold type. Require
+// independent shape evidence for the base and *every* lowered letter.
+function heatLabel(marks){
+  const first=marks.findIndex(m=>m.level==='low');
+  if(first<1||first>3)return;
+  const base=marks.slice(0,first).map(m=>m.char).join('');
+  if(!/^\(?(?:q|ΔH)$/.test(base))return;
+  let end=first,index='';
+  while(marks[end]?.level==='low'){
+    const letter=marks[end].letter??marks[end];
+    if(!(letter.score<=.17))return;
+    index+=letter.char;
+    end++;
+  }
+  if(!/^(?:soln|surr|sys|cal|rxn)$/.test(index))return;
+  const suffix=marks.slice(end).map(m=>m.char).join('');
+  if(!/^\)?\.?$/.test(suffix)||base.startsWith('(')!==suffix.startsWith(')'))return;
+  if(marks.some(m=>m.level==='high'||!m.level&&m.score>.17))return;
+  return base+'_'+index+suffix;
 }
 
 function groups(band){
@@ -225,6 +255,8 @@ function groups(band){
   }
   for(const run of runs){
     const marks=run.marks;
+    run.heat=heatLabel(marks);
+    if(run.heat)continue;
     // A lowered italic i has a disconnected dot above its stem. Neither
     // component is independently a digit, even when the stem resembles 1.
     if(marks.length===3&&/^[A-Z]$/.test(marks[0].char)){
@@ -328,20 +360,6 @@ function reviseLine(line,runs){
     cursor=start+word.text.length;
     ranges.push({start,end:cursor,left:word.bbox.x0,right:word.bbox.x1-1});
   }
-  // A centered dot is compact in both dimensions. Require its geometry
-  // and a compound unit so arithmetic subtraction is left untouched.
-  for(const [i,word] of words.entries()){
-    if(!/^k?J\/\(k?g[-−](?:°C|K)\)/.test(word.text))continue;
-    const symbol=word.symbols?.find(s=>/^[-−]$/.test(s.text));
-    if(!symbol?.bbox)continue;
-    const {x0,x1,y0,y1}=symbol.bbox;
-    const height=word.bbox.y1-word.bbox.y0;
-    if(y1-y0<height*.22&&x1-x0<=1.4*(y1-y0)&&y1-y0<=1.4*(x1-x0)&&
-      y0>word.bbox.y0+height*.22&&y1<word.bbox.y0+height*.73){
-      const {start,end}=ranges[i];
-      text=text.slice(0,start)+word.text.replace(/[-−]/,'·')+text.slice(end);
-    }
-  }
   // A pair of identical upright strokes in an oxidation state may scan
   // as two lowercase Ls. Require the strokes as well as the name context.
   text=text.replace(/\b([a-z]{3,})\(ll\)/gi,(original,name,at)=>{
@@ -353,19 +371,41 @@ function reviseLine(line,runs){
     return [a,b].every(m=>m.width<m.height*.23&&m.height>10)&&Math.abs(a.height-b.height)<=1?name+'(II)':original;
   });
   const edits=[];
+  // OCR sometimes splits a compound unit into several words. Check the
+  // dash shape against the height of the whole unit, keeping subtraction.
+  for(const match of text.matchAll(/\bk?J\/\(k?g\s*[-−]\s*(?:°\s*C|K)\)/g)){
+    const start=match.index,end=start+match[0].length;
+    const parts=words.filter((_,i)=>ranges[i].start<end&&ranges[i].end>start);
+    const symbol=parts.flatMap(word=>word.symbols??[]).find(s=>/^[-−]$/.test(s.text));
+    if(!symbol?.bbox)continue;
+    const {x0,x1,y0,y1}=symbol.bbox;
+    const top=Math.min(...parts.map(w=>w.bbox.y0)),height=Math.max(...parts.map(w=>w.bbox.y1))-top;
+    if(y1-y0<height*.22&&x1-x0<=1.4*(y1-y0)&&y1-y0<=1.4*(x1-x0)&&
+      y0>top+height*.22&&y1<top+height*.73){
+      edits.push({start,end,value:match[0].replace(/[-−]/,'·').replace(/\s/g,'')});
+    }
+  }
   for(const run of runs){
-    if(!inlineFormula(run.text))continue;
+    if(!run.heat&&!inlineFormula(run.text))continue;
     const matched=ranges.filter(r=>overlap(run,r)>.45*(r.right-r.left+1));
     if(!matched.length)continue;
     const {start,left}=matched[0],{end,right}=matched.at(-1);
     if(left<run.left-10||right>run.right+10)continue;
     const raw=text.slice(start,end);
+    if(run.heat){
+      // Restrict the replacement to missing indices. Never overwrite
+      // numbers, another variable, or an existing readable index.
+      if(!/^\(?(?:q|[AΔ]H)[,;:.]*\)?\.?$/.test(raw))continue;
+      if(/^\(?q/.test(raw)!==/^\(?q/.test(run.heat))continue;
+      edits.push({start,end,value:run.heat});
+      continue;
+    }
     // Preserve prose and standalone numerical values. OCR punctuation or
     // a misplaced character in the formula is allowed to differ.
     if(/\d[.,]\d/.test(raw)||(!/[\p{Lu}]/u.test(raw)&&!(/^[A-Z]_i$/.test(run.text)&&/^[17][;,:]$/.test(raw)))||/[a-z]{4}/.test(raw))continue;
     if(raw!==run.text)edits.push({start,end,value:run.text});
   }
-  for(const {start,end,value} of edits.reverse())text=text.slice(0,start)+value+text.slice(end);
+  for(const {start,end,value} of edits.sort((a,b)=>b.start-a.start))text=text.slice(0,start)+value+text.slice(end);
   return text;
 }
 

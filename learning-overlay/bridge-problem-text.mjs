@@ -20,16 +20,23 @@ const bare=s=>s.replace(label,'').trim();
 const known=s=>/\b(?:(?:mass|atomic) number \d+|ions? with charge|atoms? of [a-z]+-\d+|(?:two|three|four|five) times the molar mass|recorded \d+)\b/i.test(s)||dataLabel.test(s)||condition.test(s)||formula.test(s)||number.test(s)||
   /\b(?:multiplies|multiplied|divides|divided|correction|factor)\b[^.?!]*\b(?:by|of|is)\s*[−+.-]?\d/i.test(s);
 const startsTask=s=>request.test(bare(s))||goalLabel.test(s)||/^[^=,;?]{1,30}=\s*\?$/.test(s);
+// A fractional coefficient and a signed energy in a thermochemical
+// equation are givens, even when the target precedes the numbered list.
+const thermoData=s=>/(?:→|⟶|⇒|->|=>)/.test(s)&&
+  /(?:ΔH|delta H)[^=\n]{0,14}=\s*[−+-]?\s*\d+(?:\.\d+)?\s*k?J\b/i.test(s);
 
 // A physical line break can be a new task, a labeled measurement, or just
 // a wrap in the middle of a chemical name. Preserve interior OCR whitespace.
 function* sentences(text){
   let start=0;
-  for(const m of text.matchAll(/[.?!;](?=\s|$)|\r?\n(?:[ \t]*\r?\n)*/g)){
+  for(const m of text.matchAll(/[.?!;](?=\s|$)|\r?\n(?:[ \t]*\r?\n)*|(?<=\s)(?=\d{1,3}[.)]\s)/g)){
     const end=m.index+m[0].length;
     const part=text.slice(start,end).trim();
     const next=text.slice(end,end+100).trimStart();
     if(!part){start=end;continue;}
+    // A flat paste can put a numbered item directly after a measurement.
+    // Keep the number with its own item without splitting “500. J”.
+    if(!m[0]&&!startsTask(next)&&!thermoData(next))continue;
     if(m[0]==='.'){
       if(/^(?:(?:question|part|problem)\s+)?(?:[a-z]|\d{1,3})\.$/i.test(part))continue;
       // A decimal point can indicate significant figures in “500. J”.
@@ -61,6 +68,7 @@ function embedded(task){
   const body=bare(task),offset=task.length-body.length;
   const balance=body.match(/^((?:please\s+)?balance(?:\s+(?:this|the))?(?:\s+following)?(?:\s+(?:chemical|molecular))?(?:\s+(?:reaction|equation))?)\s*:?\s+(.+(?:→|⟶|⇒|->|=>|=).+?)\s*[.?!]?$/is);
   if(balance)return [balance[2],task.slice(0,offset+balance[1].length)];
+  if(/(?:ΔH|delta H)[^=\n]{0,14}=\s*\?$/i.test(body))return ['',task];
   // “How many moles are in 11.0 g of CO2?” has the target first. Keep
   // the substance attached to the measured amount, even when it is last.
   const relation=body.match(/^(.+?) (?:for|are in) (one mole of .+|.+(?:→|->|⟶).+)\?$/i);
@@ -89,7 +97,7 @@ function embedded(task){
 
 // Match and explain the same question, even when a scan also includes a key.
 export function problemSource(text){
-  const question=text.split(/\b(?:(?:correct|final|my) )?(?:answer(?: key)?|ans\.)\s*[:=]/i,1)[0];
+  const question=text.split(/\b(?:(?:correct|final|my) )?(?:answer(?: key)?|ans\.)\s*[:=]|(?<=\bk?J)\s+(?=worked solution\b)/i,1)[0];
   const cutoff=question.search(solution);
   return cutoff<0?question:question.slice(0,cutoff+Number(/[.?!;]/.test(question[cutoff])));
 }
@@ -111,6 +119,10 @@ export function problemText(text){
     if(!s||instruction(bare(s))||/^(?:givens?|asked|unknown|knowns?|data|question)\s*:?\s*\??$/i.test(s))continue;
     if(!review&&asked.length&&/^(?:\(?[a-d]\)|[a-d][.:])\s+/i.test(s)&&!startsTask(s))break;
     if(/^(?:my thinking was|i (?:got|calculated|found|think|used)|we (?:get|find)|therefore|so|thus|substitute|plug in|step \d+)\b/i.test(s))continue;
+    if(!startsTask(s)&&(thermoData(s)||/^neglect (?:the )?(?:cup |calorimeter )?heat\b/i.test(s))){
+      add(given,s);
+      continue;
+    }
     if(/(?:×|÷|\d\s*[-+*/]\s*\d)/.test(s.split(/[=≈]/,1)[0])&&/[=≈]\s*[-+−.\d]/.test(s))continue;
     // Keep the topic on labeled review prompts and the constraints on
     // an answer. Splitting after the comma loses the subject of "explain".

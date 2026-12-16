@@ -8,13 +8,16 @@ import {facultyRequest,facultyReply} from './bridge-faculty.mjs';
 import {precisionHelp,precisionNote} from './bridge-precision.mjs';
 import {problemSource} from './bridge-problem-text.mjs';
 import {findPrinted,questionKey,suggestPrinted} from './bridge-matching.mjs';
-import {renderBreakdown,wordProblem} from './bridge-breakdown.mjs';
+import {formatIndices,renderBreakdown,wordProblem} from './bridge-breakdown.mjs';
 import {mountCalculator} from './bridge-calculator.mjs';
 import {imageRead,scanImage} from './bridge-image-turn.mjs';
 import {mountPhoneControls} from './bridge-mobile.mjs';
 import {FILE_LIMIT,TEXT_LIMIT,IMAGE_ACCEPT,cleanText,fileType,checkDocx,transcriptQuestion} from './bridge-reader-guard.mjs';
 import {conversionPlan} from './bridge-conversions.mjs';
 import {cardPlan} from './bridge-cards.mjs';
+import {energyGuide} from './bridge-energy-guides.mjs';
+import {stoichGuide} from './bridge-stoich-guides.mjs';
+import {analysisGuide,continuedAnalysis} from './bridge-analysis-guides.mjs';
 import {heatPlan} from './bridge-heat.mjs';
 import {quantityPlan} from './bridge-quantities.mjs';
 import {libraryPlan,sciencePlan} from './bridge-bank.mjs';
@@ -38,7 +41,11 @@ const key=questionKey;
 export function setupFor(value){
   const text=cleanText(value).replace(/^(?:please )?(?:solve|explain|help me with)(?: this)?[.:!]?\s+(?=(?:how many|find |calculate |what is ))/i,'');
   if(!text||text.length>TEXT_LIMIT||/^Can we work through these two examples side by side\?/i.test(text))return null;
-  const lesson=cardPlan(cards.get(key(text)))||reviewPlan(text)||explainTitration(text)||heatPlan(text)||quantityPlan(text)||conversionPlan(text);
+  // A multi-part question needs one guide for all its targets. Match these
+  // before individual skills such as dilution, heat transfer or percent yield.
+  const lesson=cardPlan(cards.get(key(text)))||reviewPlan(text)||explainTitration(text)||
+    analysisGuide(text)||energyGuide(text)||stoichGuide(text)||
+    heatPlan(text)||quantityPlan(text)||conversionPlan(text);
   return withBalance(lesson,text);
 }
 
@@ -123,11 +130,12 @@ export async function planFor(value,lookup=findPrinted,suggest){
 
 // A readable question and a supported worksheet are separate outcomes.
 // Use the same editor after a second correction, even when a plan is missing.
-function confirmPhoto(proposed,{update,instruction='',analysis,lookup},initial){
+function confirmPhoto(proposed,{update,instruction='',analysis,lookup,lesson},initial){
   const verify=initial===undefined;
   const prompt=verify?(analysis?.review||'Some symbols were hard to read.')+' Compare the text with your photo, then confirm the question.':
     'Let’s break down the problem.';
   return {prompt,showSteps(reply){
+    formatIndices(reply.previousElementSibling?.querySelector('p'));
     const intro=reply.querySelector('p');
     const panel=element('div');
     panel.className='bridge-photo-review';
@@ -179,7 +187,7 @@ function confirmPhoto(proposed,{update,instruction='',analysis,lookup},initial){
       use.disabled=true;edit.readOnly=true;status.textContent='';
       try{
         const reference=await lookup?.(question);
-        const plan=reference?null:await planFor(question);
+        const plan=reference?null:continuedAnalysis(question,lesson)||await planFor(question);
         if(!panel.isConnected)return;
         update?.(question);
         if(!reference&&!plan?.steps?.length){
@@ -219,7 +227,8 @@ export async function guideFor(value,existing,recovered,scan={}){
   // on any edit, so sending an unchanged question can move the same guide.
   if(existing?.bridgePlan)return makeGuide(existing.bridgePlan,question,existing);
   const {fromImage,analysis}=scan;
-  const plan=recovered?.correctedQuestion===value?recovered:await planFor(question,findPrinted,fromImage?photoSuggestion:null);
+  const plan=recovered?.correctedQuestion===value?recovered:
+    continuedAnalysis(question,scan.lesson)||await planFor(question,findPrinted,fromImage?photoSuggestion:null);
   if(plan?.needsConfirmation)return confirmPhoto(plan.question,scan);
   if(fromImage&&(analysis?.uncertain||analysis?.review))return confirmPhoto(value,scan);
   if((fromImage||scan.update)&&!plan?.steps?.length&&(plan||chemistryScan(value)))return confirmPhoto(value,scan,plan||null);
@@ -229,9 +238,10 @@ export async function guideFor(value,existing,recovered,scan={}){
 
 function makeGuide(plan,value,existing){
   if(!plan)return null;
-  const source=plan.question&&questionKey(plan.question)!==questionKey(value)?plan.question:value;
-  const prompt=source!==value?source:'Let’s break down the problem.';
+  const source=plan.contextSource||(plan.question&&questionKey(plan.question)!==questionKey(value)?plan.question:value);
+  const prompt=plan.contextSource?'I used the measurements from your earlier question.':source!==value?source:'Let’s break down the problem.';
   return {prompt,showSteps:reply=>{
+    formatIndices(reply.previousElementSibling?.querySelector('p'));
     if(!plan.steps?.length){
       reply.append(renderBreakdown(source),element('p',plan.prompt));
       return;
@@ -436,7 +446,7 @@ async function readAttachment({text,instruction,existing,interpretation,analysis
   // A photographed problem still gets the full guided worksheet, even
   // when the caption asks “Can you check this?” or contains a formula.
   const calculator=Boolean(analysis?.calculator);
-  const scan={fromImage,update,analysis,instruction};
+  const scan={fromImage,update,analysis,instruction,lesson};
   const parts=calculator?null:splitAttempt(text);
   const caption=parts?.question||instruction;
   const work=parts?.work||text;
@@ -447,7 +457,7 @@ async function readAttachment({text,instruction,existing,interpretation,analysis
     if(reference&&fromImage&&update&&(analysis?.uncertain||analysis?.review))return confirmPhoto(text,{...scan,lookup});
     if(reference)return update?workReview(text,reference,{lookup,lesson,instruction},update,analysis?.uncertain):reference;
   }
-  if(!calculator&&!parts&&(existing||interpretation||wordProblem(text)||fromImage&&analysis?.review)){
+  if(!calculator&&!parts&&(existing||interpretation||wordProblem(text)||fromImage&&analysis?.review||continuedAnalysis(text,lesson))){
     const guide=await guideFor(text,existing,interpretation,scan);
     if(guide){
       const precision=precisionHelp(instruction,text,existing?.bridgePlan);
@@ -616,7 +626,7 @@ function mountReader(form){
           if(info)return coaching(info,lesson);
         }
       }
-      return guideFor(value);
+      return guideFor(value,null,null,{lesson});
     }};
   };
   const shortcuts=host.querySelector('.workspace-study-tools');
@@ -641,15 +651,27 @@ function mountReader(form){
   const card=element('div');
   card.className='bridge-attachment-card';
   card.hidden=true;
-  const tile=button('',()=>{review.hidden=!review.hidden;tile.setAttribute('aria-expanded',String(!review.hidden));});
+  const tile=button('',()=>openReview());
   tile.className='bridge-attachment-tile';
+  tile.setAttribute('aria-haspopup','dialog');
   tile.setAttribute('aria-controls','bridge-attachment-review');
   tile.setAttribute('aria-expanded','false');
   const remove=button('×',()=>{clear();picker.focus();});
   remove.setAttribute('aria-label','Remove worksheet attachment');
   card.append(tile,remove);
-  const review=element('div');
+  // Reviewing a scan is optional. Give it its own scrolling surface so
+  // a large image or worksheet never pushes the reply box out of view.
+  const review=element('dialog');
   review.id='bridge-attachment-review';
+  const heading=element('div');
+  heading.className='bridge-review-heading';
+  const title=element('strong','Review attachment');
+  title.id='bridge-review-heading';
+  review.setAttribute('aria-labelledby',title.id);
+  const done=button('Done',()=>closeReview());
+  heading.append(title,done);
+  const body=element('div');
+  body.className='bridge-review-body';
   review.hidden=true;
   const notice=element('p');
   const imagePreview=element('img');
@@ -666,6 +688,10 @@ function mountReader(form){
   state.setAttribute('role','status');
   const text=element('textarea');
   text.id='bridge-reader-text';
+  text.placeholder='Type or correct the text from your attachment';
+  const count=element('span');
+  count.id='bridge-review-count';
+  text.setAttribute('aria-describedby',count.id);
   text.rows=4;text.autocomplete='off';text.spellcheck=false;
   const results=element('div');
   let job,doc,loader,selectedFile,url,photo,reading,ticket=0,searchTicket=0,pending=false;
@@ -674,7 +700,36 @@ function mountReader(form){
   // file, its name, and any temporary object URLs out of the transcript.
   form.bridgeDraft=()=>selectedFile&&!sending?{id:ticket,text:text.value,image:photo,pending}:null;
   const resetOutput=()=>{searchTicket++;results.replaceChildren();};
+  function updateReview(){
+    const length=cleanText(text.value).length;
+    const caption=cleanText(composer.value).length;
+    const total=length+(caption?caption+2:0);
+    count.textContent=total+' / '+TEXT_LIMIT+(caption?' incl. message':'');
+    count.classList.toggle('bridge-over-limit',total>TEXT_LIMIT);
+    explain.disabled=similar.disabled=!length||total>TEXT_LIMIT;
+  }
+  function openReview(focusText=false){
+    if(!review.open){
+      review.hidden=false;
+      tile.setAttribute('aria-expanded','true');
+      body.insertBefore(state,text);
+      updateReview();
+      review.showModal();
+      body.scrollTop=0;
+    }
+    if(focusText)text.focus();
+  }
+  function closeReview(){
+    if(review.open)review.close();
+    review.hidden=true;
+    tile.setAttribute('aria-expanded','false');
+    if(state.parentNode===body)card.after(state);
+  }
+  review.addEventListener('cancel',event=>{event.preventDefault();closeReview();});
+  review.addEventListener('keydown',event=>event.stopPropagation());
+  review.addEventListener('close',()=>{if(!review.open)closeReview();});
   function clear(){
+    closeReview();
     delete form.bridgeWorksheet;
     reading?.release?.();
     reading=null;
@@ -685,26 +740,27 @@ function mountReader(form){
     if(url)URL.revokeObjectURL(url);url=null;
     imagePreview.removeAttribute('src');imagePreview.hidden=true;
     recovered=null;text.value='';file.value='';page.value='1';pageConfig.hidden=true;pageMax.textContent='';
-    card.hidden=true;review.hidden=true;tile.setAttribute('aria-expanded','false');
+    card.hidden=true;
     tile.replaceChildren();tile.removeAttribute('aria-label');
     composer.required=baseRequired;
     state.textContent='';resetOutput();
   }
   function newJob(){
     ticket++;job?.abort();job=new AbortController();
-    pending=true;recovered=null;analysis=null;resetOutput();text.value='';
+    pending=true;edited=false;recovered=null;analysis=null;resetOutput();text.value='';updateReview();
     return {id:ticket,signal:job.signal};
   }
   const valid=id=>id===ticket&&Boolean(selectedFile);
   function setText(id,value){
     if(!valid(id))return;
     pending=false;
-    if(reading&&edited)return;
+    if(edited)return;
     const raw=cleanText(value);
     const candidate=raw.includes('O,')?explainTitration(raw):null;
     recovered=candidate?.correctedQuestion?withBalance(candidate):null;
     const extracted=recovered?.correctedQuestion||raw;
     text.value=extracted.slice(0,22000);
+    updateReview();
     if(analysis?.review&&extracted){state.textContent=analysis.review;return;}
     if(recovered){state.textContent=recovered.formulaNote;return;}
     if(analysis?.uncertain&&extracted){
@@ -713,8 +769,8 @@ function mountReader(form){
     }
     state.textContent=extracted.length>TEXT_LIMIT?
       'Select and keep just one question, up to '+TEXT_LIMIT+' characters. Check the preview before you continue.':
-      extracted?'Check the text, especially exponents and units. Nothing has been sent.':
-      'No text was detected. Try a clearer crop or type the question below.';
+      extracted?'Check the exponents and units before sending.':
+      'No text found. Open Review to type it or try a clearer image.';
   }
   async function ocr(data,{id,signal},source){
     const {readImage}=await import(asset+'reader-deps.mjs');
@@ -804,7 +860,7 @@ function mountReader(form){
       const badge=element('span',kind==='pdf'?'PDF':'Word');
       badge.className='bridge-attachment-badge';tile.append(badge);
     }
-    tile.append(name);tile.setAttribute('aria-label','Preview '+name.textContent);card.hidden=false;
+    tile.append(name,element('strong','Review'));tile.setAttribute('aria-label','Review '+name.textContent);card.hidden=false;
     if(!matchMedia('(prefers-reduced-motion: reduce)').matches)card.animate?.([{opacity:.25,transform:'translateY(4px)'},{opacity:1,transform:'none'}],{duration:170,easing:'ease-out'});
     const work=newJob();
     const imageJob=kind==='image'?imageRead(input,work.signal):null;
@@ -812,7 +868,7 @@ function mountReader(form){
     // The built-in calculator already has exact text. Make it reviewable
     // immediately, even while the local thumbnail is still decoding.
     const display=snapshot?[snapshot.expression,snapshot.result].filter(Boolean).join(' = '):'';
-    if(snapshot)text.value=display;
+    if(snapshot){text.value=display;updateReview();}
     state.textContent='Opening the file on this device…';
     try{
       if(kind==='image'){
@@ -887,18 +943,22 @@ function mountReader(form){
   // Don't send an earlier page's draft while the page number is being changed.
   page.addEventListener('input',()=>{
     if(!doc)return;
-    ticket++;job?.abort();pending=false;text.value='';resetOutput();
+    ticket++;job?.abort();pending=false;text.value='';resetOutput();updateReview();
     state.textContent='Choose Read this page to load the selected PDF page.';
   });
   page.addEventListener('keydown',event=>{
     if(event.key==='Enter'){event.preventDefault();void readPage();}
   });
   pageConfig.append(makeLabel('PDF page',page.id),page,pageMax,button('Read this page',readPage));
-  text.addEventListener('input',()=>{edited=true;recovered=null;resetOutput();state.textContent='Draft edited. Nothing has been sent.';});
+  text.addEventListener('input',()=>{
+    edited=true;recovered=null;resetOutput();updateReview();
+    state.textContent=!text.value.trim()?'Type the question here or attach a clearer image.':
+      explain.disabled?'Shorten the text or message to fit the character limit.':'Changes saved in your draft.';
+  });
   function draft(){
     const value=cleanText(text.value);
     if(!value||value.length>TEXT_LIMIT){
-      state.textContent='Keep one question in the preview, between 1 and '+TEXT_LIMIT+' characters.';
+      state.textContent=value?'Shorten the attachment text to '+TEXT_LIMIT+' characters.':'Type the question from your attachment here.';
       text.focus();return '';
     }
     return value;
@@ -930,7 +990,7 @@ function mountReader(form){
     const current=searchTicket;
     const guide=await readAttachment({text:value,instruction:composer.value,lesson:previousLesson()?.bridgeLesson,
       interpretation:recovered,analysis,fromImage:reading&&!edited,update:question=>{
-        text.value=question;edited=true;recovered=null;
+        text.value=question;edited=true;recovered=null;updateReview();
         state.textContent='Reading confirmed. Nothing has been sent.';
       }});
     if(current!==searchTicket||!selectedFile)return;
@@ -945,7 +1005,10 @@ function mountReader(form){
   const commands=element('div');
   commands.className='bridge-learning-actions';
   commands.append(explain,similar);
-  review.append(imagePreview,notice,pageConfig,makeLabel('Review your question or work',text.id),text,commands,results);
+  const field=makeLabel('Attachment text',text.id);
+  field.append(count);
+  body.append(imagePreview,notice,pageConfig,field,text,commands,results);
+  review.append(heading,body);
   panel.append(card,state,review);
   composer.closest('label').after(panel);
   actions.prepend(picker,file);
@@ -976,7 +1039,8 @@ function mountReader(form){
   });
   async function sendImage(question,working,scroll,original,submitted){
     const task=reading;
-    sending=true;picker.disabled=true;panel.hidden=true;review.hidden=true;
+    closeReview();
+    sending=true;picker.disabled=true;panel.hidden=true;
     const src=photo||url;
     const link=attachImage(question,src);
     if(text.value.trim()){
@@ -1020,9 +1084,8 @@ function mountReader(form){
       sending=false;picker.disabled=false;panel.hidden=false;
       composer.value=[original,composer.value].filter(Boolean).join('\n\n');
       composer.dispatchEvent(new Event('input',{bubbles:true}));
-      review.hidden=false;tile.setAttribute('aria-expanded','true');
       state.textContent=problem;
-      text.focus();
+      openReview(true);
     }
     return null;
   }
@@ -1041,9 +1104,8 @@ function mountReader(form){
       e.preventDefault();e.stopImmediatePropagation();
       if(pending){state.textContent='Still reading your attachment. Nothing has been sent.';return;}
       if(send?.disabled){state.textContent='Wait for the current reply before sending another question.';return;}
-      review.hidden=false;tile.setAttribute('aria-expanded','true');
-      state.textContent=reviewed?'Keep the message and worksheet under '+TEXT_LIMIT+' characters combined.':'Enter the worksheet question or remove the unreadable attachment before sending.';
-      text.focus();return;
+      state.textContent=reviewed?'Keep the message and worksheet under '+TEXT_LIMIT+' characters combined.':'Enter the text from the attachment here, or close this review and remove the file.';
+      openReview(true);return;
     }
     // Reuse any work already entered in the attachment review. Editing the
     // extracted question invalidates this guide in the input handler above.

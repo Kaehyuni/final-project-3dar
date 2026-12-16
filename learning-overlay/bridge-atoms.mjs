@@ -75,6 +75,26 @@ export function parseEquation(text){
   return {...model,elements:[...elements]};
 }
 
+// Only authored ionic skeletons opt in. Keep the free-text equation parser
+// conservative so ambiguous signs in scans never become stoichiometric data.
+function species(formula,ionic){
+  if(!ionic)return formulaAtoms(formula);
+  const suffix=/([²³]?)([⁺⁻])$/.exec(formula);
+  const atoms=formulaAtoms(suffix?formula.slice(0,suffix.index):formula);
+  if(!atoms)return null;
+  const magnitude=suffix?({'':1,'²':2,'³':3})[suffix[1]]:0;
+  atoms.set('Charge',suffix?.[2]==='⁻'?-magnitude:magnitude);
+  return atoms;
+}
+
+export function ionicSkeleton(left,right){
+  const elements=new Set();
+  for(const term of [...left,...right]){
+    for(const symbol of species(term,true).keys())if(symbol!=='Charge')elements.add(symbol);
+  }
+  return {left,right,elements:[...elements,'Charge'],ionic:true};
+}
+
 // Count the student's own trial, including an element missing from one side.
 // A blank, malformed or overflowing trial has no meaningful count.
 export function countAtoms(model,leftCoefficients,rightCoefficients){
@@ -86,12 +106,12 @@ export function countAtoms(model,leftCoefficients,rightCoefficients){
     for(let i=0;i<side.length;i++){
       const coefficient=coefficients[i];
       if(!positive(coefficient))return null;
-      const composition=formulaAtoms(side[i]);
+      const composition=species(side[i],model.ionic);
       if(!composition)return null;
       for(const [element,atoms] of composition){
         const pair=counts[element]??=[0,0];
         pair[index]+=atoms*coefficient;
-        if(!positive(pair[index]))return null;
+        if(!Number.isSafeInteger(pair[index])||(element!=='Charge'&&pair[index]<=0))return null;
       }
     }
   }

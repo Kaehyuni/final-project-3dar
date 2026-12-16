@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {restoreNotation} from '../learning-overlay/bridge-notation.mjs';
+import {glyphFeature,restoreNotation} from '../learning-overlay/bridge-notation.mjs';
 import {restoreSubscripts,subscriptCandidates} from '../learning-overlay/bridge-subscripts.mjs';
 
 // Simulate independently recognized glyphs and Tesseract's word boxes.
@@ -39,6 +39,23 @@ function scan(...rows){
   return {text:lines.map(l=>l.text).join('\n'),blocks:[{paragraphs:[{lines}]}]};
 }
 
+test('nine-pixel subscripts retain their shapes when compared with full-size glyphs',()=>{
+  function pixels(rows,scale){
+    const width=rows[0].length*scale,height=rows.length*scale,ink=[];
+    for(let y=0;y<height;y++)for(let x=0;x<width;x++){
+      if(rows[Math.floor(y/scale)][Math.floor(x/scale)]==='#')ink.push(y*width+x);
+    }
+    return glyphFeature({left:0,top:0,width,height,ink},width).pixels;
+  }
+  const three=['.###.','#...#','....#','...#.','..##.','....#','....#','#...#','.###.'];
+  const four=['...#.','..##.','.#.#.','.#.#.','#..#.','#..#.','#####','...#.','...#.'];
+  const error=(a,b)=>a.reduce((sum,x,i)=>sum+(x-b[i])**2,0)/a.length;
+  for(const numeral of [three,four]){
+    assert.ok(error(pixels(numeral,1),pixels(numeral,4))<.01);
+  }
+  assert.ok(error(pixels(three,1),pixels(four,4))>.17);
+});
+
 test('distinguish lowered atom counts from raised ion charges and preserve measured digits',()=>{
   const r=row('Use 12.50 mL of CaCl, with Fe3+ and Cl-','Use 12.50 mL of CaCl_2 with Fe^3^+ and Cl^−');
   assert.deepEqual(restoreNotation(scan(r),[r.band]),{
@@ -70,6 +87,37 @@ test('only a compact centered mark in a compound unit becomes a multiplication d
   assert.equal(restoreNotation(scan(r),[r.band]).text,'H₂O 4.184 J/(g·°C) 25-5');
   r.line.words[2].symbols[0].bbox.x1+=9;
   assert.equal(restoreNotation(scan(r),[r.band]).text,'H₂O 4.184 J/(g-°C) 25-5');
+});
+
+test('rejoin a split specific heat unit without shifting the formula or the next measurement',()=>{
+  const r=row('4.184 J/(g -° C) NH,NO; 12.50 g','4.184 J/(g -° C) NH_4NO_3 12.50 g');
+  const split=r.line.words[2];
+  split.bbox.y0=13;
+  split.bbox.y1=25;
+  split.symbols=[{text:'-',bbox:{x0:split.bbox.x0,x1:split.bbox.x0+5,y0:20,y1:25}}];
+  assert.equal(restoreNotation(scan(r),[r.band]).text,'4.184 J/(g·°C) NH₄NO₃ 12.50 g');
+  split.symbols[0].bbox.x1+=10;
+  assert.equal(restoreNotation(scan(r),[r.band]).text,'4.184 J/(g -° C) NH₄NO₃ 12.50 g');
+});
+
+test('resolve a joined italic index only when the base and complete letter group agree',()=>{
+  const r=row('heat (q,,) and (AH)','heat (q_s_o_l_n) and (ΔH_s_o_l_n)');
+  const marks=r.band.marks;
+  const first=marks.findIndex(m=>m.level==='low');
+  // The digit classifier alone would read 80. The joined ln spans one box.
+  marks[first].letter={char:'s',score:.11};marks[first].char='8';
+  marks[first+1].letter={char:'o',score:.08};marks[first+1].char='0';
+  const joined=marks[first+2];
+  joined.char='?';joined.score=.32;
+  joined.letter={char:'ln',score:.04};joined.right=marks[first+3].right;
+  marks.splice(first+3,1);
+  assert.equal(restoreNotation(scan(r),[r.band]).text,'heat (q_soln) and (ΔH_soln)');
+  joined.letter.score=.35;
+  assert.equal(restoreNotation(scan(r),[r.band]).text,'heat (q,,) and (ΔH_soln)');
+  for(const raw of ['q2','q_sys','AH','q=3.50']){
+    const conflict=row(raw,'q_s_o_l_n');
+    assert.equal(restoreNotation(scan(conflict),[conflict.band]),undefined);
+  }
 });
 
 test('restore a reaction, stacked fraction, and enthalpy label with its original unit suffix',()=>{

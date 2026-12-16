@@ -48,6 +48,25 @@ test('retain temperature direction, signed measurements, compound units and both
   assert.deepEqual(extract('V₁ = 2.00 L, V₂ = ?'),{given:['V₁ = 2.00 L'],asked:['V₂ = ?']});
 });
 
+test('retain each thermochemical equation after a Hess target, including fractional coefficients',()=>{
+  const target='Calculate the enthalpy for 2C(s) + H₂(g) → C₂H₂(g) ΔH°_rxn = ?';
+  const equations=[
+    '1. C₂H₂(g) + 5/2 O₂(g) → 2CO₂(g) + H₂O(l) ΔH°₁ = −1299.5 kJ',
+    '2. C(s) + O₂(g) → CO₂(g) ΔH°₂ = −393.5 kJ',
+    '3. H₂(g) + 1/2 O₂(g) → H₂O(l) ΔH°₃ = −285.8 kJ'
+  ];
+  for(const separator of [' ','\n','\n\n']){
+    const source=[target,'Given Equations:',...equations,'Worked solution','2 × (−393.5) = −787.0 kJ'].join(separator);
+    assert.deepEqual(extract(source),{given:equations,asked:[target]});
+  }
+});
+
+test('flat prompts keep numbered tasks separate from the last condition',()=>{
+  const given=['A 63.0 g solution warms by 2.0 °C.','Neglect cup heat and loss to the room.','Assume constant pressure:'];
+  const asked=['1. Find q.','2. Calculate the reaction enthalpy.'];
+  assert.deepEqual(extract([...given,...asked].join(' ')),{given,asked});
+});
+
 test('balance requests keep the skeleton verbatim without inventing coefficients',()=>{
   assert.deepEqual(extract('Balance Fe + O2 -> Fe2O3'),{given:['Fe + O2 -> Fe2O3'],asked:['Balance']});
   assert.deepEqual(extract('1. Balance the equation: Al(s) + O₂(g) → Al₂O₃(s).'),{

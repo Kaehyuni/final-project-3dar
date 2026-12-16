@@ -16,7 +16,7 @@ function practice(text,build){
   }
 }
 
-function guide(prompt,problem){
+function guide(prompt,problem,display=show){
   const steps=[],example={problem,steps:[]};
   const plan={prompt,steps,example};
   function arithmetic(title,hint,label,inputs,operator,end){
@@ -30,16 +30,16 @@ function guide(prompt,problem){
       return a/b;
     });
     const math=inputs.map(({unit,value},i)=>{
-      const term=show(value)+(unit==='unitless'?'':' '+unit);
+      const term=display(value,unit)+(unit==='unitless'?'':' '+unit);
       return i&&value<0?'('+term+')':term;
-    }).join(' '+operator+' ')+' = '+show(result)+' '+end;
+    }).join(' '+operator+' ')+' = '+display(result,end)+' '+end;
     example.steps.push({title,hint,math});
     return result;
   }
-  function factor(title,hint,label,value,start,end,top,bottom){
+  function factor(title,hint,label,value,start,end,top,bottom,denominator=show(bottom)){
     const result=value*top/bottom;
     steps.push({title,hint,rows:[{label,start,top:end,bottom:start,end}]});
-    example.steps.push({title,hint,lines:[[show(value)+' '+start,show(top)+' '+end,show(bottom)+' '+start,show(result)+' '+end,start]]});
+    example.steps.push({title,hint,lines:[[display(value,start)+' '+start,show(top)+' '+end,denominator+' '+start,display(result,end)+' '+end,start]]});
     return result;
   }
   function convert(value,from,to){
@@ -53,6 +53,21 @@ function guide(prompt,problem){
   return {plan,example,arithmetic,factor,convert,delta};
 }
 
+// The dissolution examples use hundredths for temperature and specific heat,
+// and milligrams for both masses. Preserve guard digits until each answer.
+function dissolutionValue(n,unit,final=false){
+  const x=clean(n);
+  if(unit==='g')return x.toFixed(3);
+  if(unit==='mol')return x.toPrecision(4);
+  if(unit==='°C'||unit==='J/(g·°C)')return x.toFixed(2).replace('-','−');
+  if(unit==='unitless')return show(x);
+  const digits=x.toPrecision(3);
+  if(!final&&Number(digits)!==x)return show(x);
+  // Scientific notation makes the significant zeros in 400 J unambiguous.
+  return digits.replace(/^-?\d+0$/,()=>x.toExponential(2)).replace('-','−')
+    .replace(/e\+(\d+)/,(_,exp)=>' × 10'+[...exp].map(d=>'⁰¹²³⁴⁵⁶⁷⁸⁹'[d]).join(''));
+}
+
 function dissolution(text,molar,process,inKJ){
   // Use illustrative measurements and a different salt for the reference.
   const [salt,M]=!/\b(?:NaCl|sodium chloride|58\.44)\b/i.test(text)?['NaCl',58.44]:
@@ -63,29 +78,31 @@ function dissolution(text,molar,process,inKJ){
   }));
   const energy=inKJ||molar?'kJ':'J';
   const question='Find the heat of the solution in '+energy+(molar?' and the molar enthalpy of dissolution in kJ/mol.':process?' and the heat of dissolution.':'.');
-  const problem='In a practice problem, '+show(solute)+' g of '+salt+' dissolves in '+show(water)+' g of water. The temperature changes from '+initial.toFixed(2)+' °C to '+final.toFixed(2)+' °C. The solution has c = '+c.toFixed(2)+' J/(g·°C). Assume constant pressure and no heat loss.'+
-    (molar?' The solute’s molar mass is '+M+' g/mol.':'')+' '+question;
+  const problem='In a practice problem, '+solute.toFixed(3)+' g of '+salt+' dissolves in '+water.toFixed(3)+' g of water. The temperature changes from '+initial.toFixed(2)+' °C to '+final.toFixed(2)+' °C. The solution has c = '+c.toFixed(2)+' J/(g·°C). Assume constant pressure and no heat loss.'+
+    (molar?' The solute’s molar mass is '+M.toFixed(2)+' g/mol.':'')+' '+question;
   const {plan,example,arithmetic,convert,delta,factor}=guide(
-    'Use the combined mass for the solution’s heat.'+(molar?' Use just the solute mass to find moles.':''),problem);
+    'Use the combined mass for the solution’s heat.'+(molar?' Use just the solute mass to find moles.':''),problem,dissolutionValue);
   const mass=arithmetic('Find the solution mass','Add the solvent and dissolved solute masses. If a total solution mass is given, use it directly.',
     'Mass of solution',[quantity('Solvent','g',water),quantity('Solute','g',solute)],'+','g');
   const change=delta(initial,final,'°C');
   const heat=arithmetic('Find the heat of the solution','Use the specific heat of the entire solution. '+energyHint,
     'q(solution) = mcΔT',[quantity('Solution mass','g',mass),quantity('Specific heat','J/(g·°C)',c),quantity('Temperature change','°C',change)],'×','J');
   const q=convert(heat,'J',energy);
-  example.answer='Solution heat = '+signed(q)+' '+energy;
+  const answer=n=>(n>0?'+':'')+dissolutionValue(n,energy,true);
+  example.answer='Solution heat = '+answer(q)+' '+energy;
   if(molar||process){
     const released=arithmetic('Switch from solution to process','If the calorimeter and surroundings take no heat, the process and the solution exchange equal amounts with opposite signs.',
       'q(process) = −q(solution)',[quantity('Negative one','unitless',-1),quantity('Solution heat',energy,q)],'×',energy);
-    if(!molar)example.answer+='. Process heat = '+signed(released)+' '+energy;
+    if(!molar)example.answer+='. Process heat = '+answer(released)+' '+energy;
     else{
       const n=factor('Find moles of solute','Use only the solute mass. Check the printed formula and molar mass if any subscripts are unclear.',
-        'Convert solute mass to moles',solute,'g','mol',1,M);
+        'Convert solute mass to moles',solute,'g','mol',1,M,M.toFixed(2));
       const enthalpy=arithmetic('Find the molar enthalpy of dissolution','At constant pressure, divide the signed process heat by the amount dissolved. Positive ΔH means heat is absorbed. Negative ΔH means heat is released.',
         'ΔH = q(process) ÷ n',[quantity('Process heat','kJ',released),quantity('Solute amount','mol',n)],'÷','kJ/mol');
-      example.answer+='. Molar enthalpy of dissolution = '+signed(enthalpy)+' kJ/mol';
+      example.answer+='. Molar enthalpy of dissolution = '+answer(enthalpy)+' kJ/mol';
     }
   }
+  example.steps.at(-1).note='Subtract the temperatures to the hundredths place. The temperature change and specific heat each have three significant figures. Keep extra digits until the final answers.';
   return plan;
 }
 

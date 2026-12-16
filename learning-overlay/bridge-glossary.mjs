@@ -90,6 +90,8 @@ const entries=[
   ['Boyle’s law','At fixed temperature and amount of gas, pressure and volume vary inversely.',"boyle'?s law"],
   ['Charles’s law','At fixed pressure and amount of gas, volume is proportional to absolute temperature.',"charles'?(?:s)? law"],
   ['Effusion','The escape of gas particles through a tiny opening into a region of lower pressure.','effus(?:ion|es?|ed|ing)'],
+  ['Decomposition','One compound breaks apart to form two or more products.','decompos(?:ition|e|es|ed|ing)'],
+  ['mmHg','Millimeters of mercury measure pressure. Use 760 mmHg per atmosphere.','mmHg'],
   ['Ideal gas','A model gas whose particles occupy negligible volume and exert no forces on each other between collisions.','ideal gas(?:es)?'],
   ['Constant pressure','The force per unit area stays the same throughout the change.','constant pressure|pressure (?:stays|remains|is) constant|constant P and n|pressure and gas amount stay constant'],
   ['Constant temperature','The sample stays at the same temperature as its other properties change.'],

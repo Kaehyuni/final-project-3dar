@@ -44,15 +44,41 @@ dialog.bridge-learning { max-width: 33rem; width: calc(100% - 3rem); box-sizing:
 }
 .bridge-attachment-card button:last-child { min-width:44px; }
 .bridge-attachment-tile { display:flex; align-items:center; gap:.5rem; min-width:0; }
-.bridge-attachment-tile img { width:40px; height:40px; object-fit:contain; background:white; border-radius:.35rem; flex:0 0 auto; }
-.bridge-attachment-name { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.bridge-attachment-tile img { width:32px; height:32px; object-fit:contain; background:white; border-radius:.35rem; flex:0 0 auto; }
+.bridge-attachment-name { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:.85rem; }
+.bridge-attachment-tile strong { font-size:.78rem; color:#003783; }
 .bridge-attachment-badge { font-size:.82rem; font-weight:700; }
 .bridge-attachment-status { font-size:.85rem; margin:.2rem 0; }
 .bridge-attachment-status:empty { display:none; }
-#bridge-attachment-review { max-height:min(43dvh,24rem); overflow:auto; overflow-wrap:anywhere; font-size:.9rem; padding:.55rem; border:1px solid #98aecb; border-radius:.6rem; }
+#bridge-attachment-review {
+  box-sizing:border-box; margin:auto; padding:0; width:min(43rem, calc(100vw - 1.5rem)); max-width:none;
+  max-height:calc(100dvh - 2rem); overflow:hidden; overflow-wrap:anywhere;
+  background:#fff; color:#162742; font-size:.9rem; line-height:1.45;
+  border:1px solid #d2ddec; border-radius:1.15rem; box-shadow:0 12px 44px #102a5233;
+}
+#bridge-attachment-review[open] { display:flex; flex-direction:column; }
+#bridge-attachment-review::backdrop { background:rgb(20 42 73 / .42); }
+.bridge-review-heading {
+  display:flex; align-items:center; justify-content:space-between; gap:.5rem;
+  padding:.55rem 1rem; border-bottom:1px solid #dce6f2; font-size:1rem;
+}
+.bridge-review-heading button {
+  background:#003783; color:white; border:none; border-radius:2rem; cursor:pointer;
+  min-height:44px; padding:0 1.15rem; font-family:inherit; font-weight:650; font-size:.85rem;
+}
+.bridge-review-body { padding:1rem; min-height:0; overflow:auto; overscroll-behavior:contain; }
 #bridge-attachment-review p { margin:.35rem 0; }
-#bridge-attachment-review .bridge-attachment-image { display:block; max-width:100%; max-height:12rem; object-fit:contain; margin:auto; }
-#workspace-assistant .chat-form #bridge-reader-text { min-height:5rem; max-height:12rem; margin-bottom:.35rem; }
+#bridge-attachment-review .bridge-review-body > p { font-size:.8rem; line-height:1.45; color:#405877; }
+#bridge-attachment-review .bridge-attachment-image { display:block; max-width:100%; max-height:min(27dvh,15rem); object-fit:contain; margin:0 auto .7rem; }
+#workspace-assistant .chat-form label[for=bridge-reader-text] { display:flex; justify-content:space-between; gap:.35rem; margin-top:1rem; font-size:.86rem; }
+#bridge-review-count { font-size:.76rem; font-weight:500; text-align:right; }
+#bridge-review-count.bridge-over-limit { color:#a12412; }
+#workspace-assistant .chat-form #bridge-reader-text {
+  min-height:6rem; height:clamp(6rem,22dvh,12rem); max-height:unset; padding:.65rem .75rem; margin:.35rem 0 .8rem;
+  background:white; box-shadow:inset 0 0 0 1px #a7bcd8; font-size:1rem; overflow:auto;
+}
+#bridge-attachment-review .bridge-learning-actions button { font-size:.82rem; font-weight:650; }
+#bridge-attachment-review .bridge-learning-actions button:disabled { opacity:.55; cursor:default; }
 
 /* Keep the composer, review and shortcuts reachable on small screens. */
 #workspace-assistant .assistant-body:has(.bridge-reader) {
@@ -150,9 +176,7 @@ dialog.bridge-learning { max-width: 33rem; width: calc(100% - 3rem); box-sizing:
   #workspace-assistant .chat-actions:has(.bridge-show-symbols) { flex-wrap:wrap; }
   #workspace-assistant .composer-math-tools button { padding:0; }
   #workspace-assistant .assistant-body > .small { text-wrap:balance; line-height:1.5; margin:.45rem auto .25rem; }
-  #workspace-assistant .assistant-body:has(#bridge-attachment-review:not([hidden])) .chat-log { padding-block:0; }
-  #workspace-assistant .chat-form #bridge-reader-text { min-height:6rem; padding:.45rem; box-shadow:inset 0 0 0 1px #b2c7e0; }
-  #bridge-attachment-review { max-height:clamp(7rem,calc(100dvh - 27rem),22rem); padding:.6rem; font-size:.82rem; line-height:1.5; overscroll-behavior:contain; }
+  .bridge-review-body { padding:.8rem; }
   #bridge-attachment-review .bridge-attachment-image { max-height:8rem; }
   #bridge-attachment-review .bridge-learning-actions { display:grid; grid-template-columns:1fr 1fr; align-items:stretch; gap:.35rem; }
   #bridge-attachment-review .bridge-learning-actions button { padding:.4rem; line-height:1.35; }
@@ -167,9 +191,10 @@ dialog.bridge-learning { max-width: 33rem; width: calc(100% - 3rem); box-sizing:
   .bridge-phone-bar > :is(button,a) { gap:.18rem; font-size:.73rem; }
 }
 
-@media (max-width:600px) and (max-height:720px) {
-  #workspace-assistant .assistant-body:has(#bridge-attachment-review:not([hidden])) .chat-log { visibility:hidden; }
-  #workspace-assistant .chat-form:has(#bridge-attachment-review:not([hidden])) { margin-block:auto; }
+@media (max-height:640px) {
+  #workspace-assistant .chat-form:has(.bridge-reader) > label textarea { max-height:13dvh; }
+  #workspace-assistant .chat-form .bridge-turn-banner { padding-block:.15rem; }
+  #workspace-assistant .bridge-reader > .bridge-attachment-status { font-size:.75rem; line-height:1.35; }
 }
 
 /* The split tally mirrors the course handout. All learner values start blank. */
@@ -306,7 +331,7 @@ dialog.bridge-learning { max-width: 33rem; width: calc(100% - 3rem); box-sizing:
 }
 
 :is(#workspace-assistant,.bridge-learning-card) .bridge-guide .bridge-text-entry {
-  width:100%; min-height:44px; font:1rem/1.4 system-ui,sans-serif; color:inherit;
+  width:100%; min-height:44px; font:1rem/1.4 system-ui,sans-serif; color:inherit; text-align:left;
   border:1px solid #8daeda; border-radius:.45rem; padding:.45rem .6rem; background:white;
 }
 
@@ -399,3 +424,14 @@ dialog.bridge-learning { max-width: 33rem; width: calc(100% - 3rem); box-sizing:
 #workspace-assistant .bridge-compare-photo img {
   display:block; max-width:100%; max-height:min(22dvh,11rem); object-fit:contain; min-width:0;
 }
+
+/* Leave room for a signed total in each half of the ionic tally. */
+:is(#workspace-assistant,.bridge-learning-card) .bridge-ionic .bridge-balance td {
+  padding-inline:clamp(.18rem,1.4cqi,.85rem);
+}
+:is(#workspace-assistant,.bridge-learning-card) .bridge-ionic .bridge-atom-pair {
+  gap:.2rem; font-size:clamp(.75rem,3.6cqi,.95rem);
+}
+.bridge-symbol { white-space:nowrap; }
+.bridge-symbol sub { font-size:.75em; vertical-align:sub; line-height:0; }
+.bridge-symbol .bridge-variable { font-style:italic; }

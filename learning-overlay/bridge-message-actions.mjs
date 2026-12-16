@@ -78,7 +78,7 @@ export function mountMessageActions(host,form){
   const send=form.querySelector('button[type=submit]');
   if(!log||!input||!send||form.bridgeReplyTarget)return;
   const picker=form.querySelector('.bridge-attachment-plus');
-  const review=form.querySelector('#bridge-attachment-review');
+  const placeholder=input.placeholder;
   const attachment=form.bridgeDraft;
   const banner=node('div','bridge-turn-banner');
   const summary=node('div');
@@ -103,6 +103,7 @@ export function mountMessageActions(host,form){
     const old=active;
     if(!old)return;
     active=null;
+    input.placeholder=placeholder;
     old.trigger.removeAttribute('aria-pressed');
     banner.hidden=true;
     title.textContent=preview.textContent='';
@@ -110,7 +111,6 @@ export function mountMessageActions(host,form){
       form.classList.remove('bridge-editing-copy');
       if(picker)picker.disabled=old.parked.pickerDisabled;
       if(!reset){
-        if(old.parked.reviewing)review.hidden=false;
         const {value,start,end,scroll}=old.parked;
         fill(value,start,end);
         input.scrollTop=scroll;
@@ -130,12 +130,12 @@ export function mountMessageActions(host,form){
     active={...action,trigger};
     trigger.setAttribute('aria-pressed','true');
     const edit=mode==='edit';
+    input.placeholder=edit?'Edit your message':'Write a reply…';
     if(edit){
       active.parked={value:input.value,start:input.selectionStart,end:input.selectionEnd,
-        scroll:input.scrollTop,pickerDisabled:picker?.disabled,reviewing:review&&!review.hidden};
+        scroll:input.scrollTop,pickerDisabled:picker?.disabled};
       form.classList.add('bridge-editing-copy');
       if(picker)picker.disabled=true;
-      if(review)review.hidden=true;
       fill(action.text);
     }
     banner.dataset.mode=mode;
@@ -229,9 +229,10 @@ export function mountMessageActions(host,form){
     if(!request||pending!==request)return;
     request.sent=sent;
     quoteTurn(sent,request.action);
-    if(event.bridgeImage){
+    if(event.bridgeImage&&send.disabled){
       // The image handler can still reject a scan and put its draft back.
-      // Keep the selected reply available until it has read the attachment.
+      // A reviewed image can already be done by this listener when reduced
+      // motion is on. In that case no further disabled mutation will arrive.
       cancel.disabled=true;
       return;
     }

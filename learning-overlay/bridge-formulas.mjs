@@ -153,6 +153,7 @@ const relationships=new Map([
 
 export function formulaFor(step,row=step){
   if(step.model)return ''; // The editable reaction itself is the formula.
+  if(row.formula)return row.formula;
   if(step.formula)return step.formula;
   const label=(row.label||'').replace(/^Example [AB](?: · |$)/,'');
   if(row.operands?.length)return arithmetic(row,label);
