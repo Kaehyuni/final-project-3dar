@@ -69,12 +69,12 @@ test('manual counting distinguishes an atom tally error from an unbalanced or re
 
 test('manual setup exposes no coefficient or worksheet result in a titration',async()=>{
   const {setupFor}=await import('../learning-overlay/bridge-reader.mjs');
-  const {unitHint}=await import('../learning-overlay/bridge-worked.mjs');
+  const {checkCalculation}=await import('../learning-overlay/bridge-factor-check.mjs');
   const x=setupFor('Find the molarity of 25.00 mL H3PO4. Complete neutralization requires 32.00 mL 0.180 M NaOH.');
   assert.equal(x.steps.length,4);
   assert.deepEqual(x.steps[0].model.elements,['H','P','O','Na']);
-  assert.match(unitHint(x.steps[2],true),/flipping/);
-  assert.match(unitHint(x.steps[2],false),/mol NaOH cancels/);
+  assert.match(checkCalculation(x.steps[2],['0.015','1','3','0.005']).message,/mol NaOH cancels/);
+  assert.equal(checkCalculation(x.steps[2],['0.015','1','3','0.05']).state,'retry');
   assert.doesNotMatch(JSON.stringify(x.steps),/25\.00|32\.00|0\.180|0\.00576|0\.00192|0\.0768|3 NaOH/);
   assert.equal(x.example.answer,'0.0900 M H₂SO₄ (3 significant figures)');
 });

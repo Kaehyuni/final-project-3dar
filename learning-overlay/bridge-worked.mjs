@@ -1,3 +1,4 @@
+import {checkCalculation,arithmeticRow,signedAmount,scientificFactor} from './bridge-factor-check.mjs';
 import {precisionNote} from './bridge-precision.mjs';
 import {formulaFor} from './bridge-formulas.mjs';
 import {renderBreakdown} from './bridge-breakdown.mjs';
@@ -110,16 +111,7 @@ function exampleMath(text){
   return mathRow(line,'Worked calculation');
 }
 
-export function unitHint(row,reverse){
-  if(reverse){
-    return row.top
-      ? 'Look for '+row.start+' above and below the line. Try flipping the factor.'
-      : 'Where should liters go to leave moles per liter? Try flipping the factor.';
-  }
-  if(row.start===row.bottom)return row.start+' cancels. '+row.end+' remains.';
-  return 'The units give '+row.end+'. Keep the denominator in your result.';
-}
-function conversion(row,title,index,formula){
+function conversion(row,title,formula){
   const box=part('div','','bridge-conversion');
   if(row.label&&row.label!==formula&&!row.label.includes('='))box.append(part('div',row.label,'bridge-row-label'));
   const name=title+(row.label?' · '+row.label:'');
@@ -156,6 +148,7 @@ function conversion(row,title,index,formula){
     // Signed temperatures, heat and enthalpy need the minus key on iOS.
     for(const input of expression.querySelectorAll('input'))input.inputMode='text';
     box.append(mathRow(expression,name,columns+1));
+    if(arithmeticRow(row))addCheck(box,row);
     return box;
   }
   if(!row.start){
@@ -168,63 +161,41 @@ function conversion(row,title,index,formula){
     return box;
   }
   const start=cell('Starting amount',row.start),result=cell('Your result',row.end);
-  const signed=/^(?:k?J|°C|Δ)/.test(row.start);
-  if(signed)for(const slot of [start,result])slot.firstChild.inputMode='text';
-  const num=cell('Factor',row.top),den=cell('Factor',row.bottom);
-  if(row.scientific||(row.start==='nm'&&row.end==='m')){
-    for(const slot of [start,num,den,result])slot.firstChild.inputMode='text';
-  }
+  const num=cell('Numerator',row.top),den=cell('Denominator',row.bottom);
+  const inputs=[start,num,den,result].map(slot=>slot.firstChild);
+  if(signedAmount(row))for(const slot of [start,result])slot.firstChild.inputMode='text';
+  if(scientificFactor(row))for(const input of inputs)input.inputMode='text';
   const factor=part('span','','learning-fraction');
+  num.classList.add('top');
+  den.classList.add('bottom');
+  factor.append(num,den);
   const chain=part('div','','bridge-chain');
   chain.append(start,part('span','×'),factor,part('span','='),result);
+  box.append(mathRow(chain,name,3));
+  addCheck(box,row);
+  return box;
+}
+
+function addCheck(box,row){
+  const inputs=Array.from(box.querySelectorAll('input'));
   const feedback=part('p','','bridge-unit-note');
   feedback.setAttribute('role','status');
-  let reverse=row.reverse??(index%2===0);
   function reset(){
     feedback.textContent='';
     box.removeAttribute('data-check');
+    for(const input of inputs)input.removeAttribute('aria-invalid');
   }
-  function orient(){
+  const check=action('Check calculation','bridge-check',()=>{
     reset();
-    const [top,bottom]=reverse?[den,num]:[num,den];
-    for(const [slot,position] of [[top,'top'],[bottom,'bottom']]){
-      slot.className='bridge-quantity '+position;
-      const unit=slot.lastChild.textContent;
-      slot.firstChild.setAttribute('aria-label',name+' · '+position+' of factor in '+unit);
-    }
-    // Move each value with its unit when the learner takes the reciprocal.
-    factor.replaceChildren(top,bottom);
-  }
-  const flip=action('Flip factor','bridge-flip',()=>{
-    reverse=!reverse;
-    orient();
-    feedback.textContent='Now '+factor.firstChild.lastChild.textContent+' over '+factor.lastChild.lastChild.textContent+'.';
+    const {state,message,fields}=checkCalculation(row,inputs.map(input=>input.value));
+    box.dataset.check=state;
+    for(const index of fields)inputs[index].setAttribute('aria-invalid','true');
+    feedback.textContent=message;
   });
-  const check=action('Check units','bridge-check',()=>{
-    reset();
-    if(reverse){
-      box.dataset.check='retry';
-      feedback.textContent=unitHint(row,true);
-      return;
-    }
-    const numbers=[start,num,den].map(slot=>slot.firstChild.value.trim());
-    const valid=(raw,i)=>{
-      const n=raw.replace(/−/g,'-');
-      return /^[+-]?(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?$/i.test(n)&&Number.isFinite(Number(n))&&(signed&&i===0||Number(n)>0);
-    };
-    if(!numbers.every(valid)){
-      feedback.textContent=signed?'Enter the signed starting amount and a positive numerator and denominator.':'Enter positive numbers for the starting amount and both parts of the factor.';
-      return;
-    }
-    box.dataset.check=row.start===row.bottom?'cancel':'ratio';
-    feedback.textContent=unitHint(row,false)+' Check your numbers and finish the calculation yourself.';
-  });
-  orient();
-  box.addEventListener('input',event=>{if(!result.contains(event.target))reset();});
+  box.addEventListener('input',reset);
   const controls=part('div','','bridge-checks');
-  controls.append(flip,check);
-  box.append(mathRow(chain,name,3),controls,feedback);
-  return box;
+  controls.append(check);
+  box.append(controls,feedback);
 }
 
 // A fraction such as 7/2 is a valid intermediate trial in the handout.
@@ -400,12 +371,11 @@ export function renderWorksheet(plan,question=plan.question){
   if(plan.prompt)template.append(part('p',plan.prompt));
   const direction=precisionNote(question,plan);
   if(direction)template.append(part('p',direction,'bridge-rounding-note'));
-  if(plan.steps.some(step=>step.start||step.rows?.some(row=>row.start))){
-    template.append(part('p','Fill in your own numbers. Flip a factor to swap its top and bottom. The unit check looks at placement only.'));
+  if(plan.steps.some(step=>(step.rows||[step]).some(row=>row.start||arithmeticRow(row)))){
+    template.append(part('p','Enter your numbers and result, then choose “Check calculation” to check the arithmetic. Compare your starting values with the problem.'));
   }else if(plan.steps.some(step=>!step.model)){
     template.append(part('p','Fill in your own values. Use the worked example to check your method.'));
   }
-  let index=0;
   for(const step of plan.steps){
     const item=part('li');
     item.append(part('strong',step.title),part('p',step.hint));
@@ -417,7 +387,7 @@ export function renderWorksheet(plan,question=plan.question){
         if(formula&&formula!==previous){
           item.append(mathRow(part('strong',formula,'bridge-step-formula'),step.title+' formula'));
         }
-        item.append(conversion(row,step.title,index++,formula));
+        item.append(conversion(row,step.title,formula));
         previous=formula;
       }
     }

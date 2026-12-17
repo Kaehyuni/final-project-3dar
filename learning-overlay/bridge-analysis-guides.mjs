@@ -1,7 +1,7 @@
 import {ionicSkeleton} from './bridge-atoms.mjs';
 
 // Keep the worksheet structural. Only the parallel example has values.
-const factor=(formula,start,end,label)=>({formula,start,top:end,bottom:start,end,label,reverse:false});
+const factor=(formula,start,end,label)=>({formula,start,top:end,bottom:start,end,label});
 const operand=(label,unit)=>({label,unit});
 const arithmetic=(formula,operands,operator,end,label)=>({
   formula,operands,operators:operands.slice(1).map(()=>operator),end,label
@@ -119,7 +119,7 @@ function redoxTitration(){
         factor('n(H₂O₂) = n(MnO₄⁻) × coefficient ratio','mol MnO₄⁻','mol H₂O₂')),
       step('Find the original peroxide concentration',
         'Use the original sample volume in liters. Multiply by 1 over that volume to divide. Leave out the titrant volume.',
-        volume('Peroxide sample'),{formula:'M(H₂O₂) = n(H₂O₂) ÷ V(sample)',start:'mol H₂O₂',top:'',bottom:'L',end:'mol/L',reverse:false})
+        volume('Peroxide sample'),{formula:'M(H₂O₂) = n(H₂O₂) ÷ V(sample)',start:'mol H₂O₂',top:'',bottom:'L',end:'mol/L'})
     ],
     example:{
       problem:'In acid, 30.00 mL of Fe²⁺ solution requires 15.00 mL of 0.0180 M KMnO₄. Iron becomes Fe³⁺ and permanganate becomes Mn²⁺. Balance the reaction and find the original Fe²⁺ concentration.',

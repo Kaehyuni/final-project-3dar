@@ -74,7 +74,7 @@ function directTitration(text){
   // Use readings only to choose different example data. Never solve the worksheet.
   const acidMoles='mol '+label;
   const baseUnit=strength[2]==='mM'?'mmol NaOH':'mol NaOH';
-  const liters={start:'mL',top:'L',bottom:'mL',end:'L',reverse:true};
+  const liters={start:'mL',top:'L',bottom:'mL',end:'L'};
   const steps=[
     {title:'Convert the NaOH volume to moles',
       formula:strength[2]==='mM'?'n (mmol) = C (mM) × V (L)':'n (mol) = M (mol/L) × V (L)',
@@ -86,12 +86,12 @@ function directTitration(text){
       ]},
     {title:'Use the mole ratio to find moles of '+label,hint:'Use a for the acid coefficient and b for the NaOH coefficient in your balanced equation. Which substance should cancel so that only moles of acid remain?',
       formula:'n(acid) = n(base) × a ÷ b',
-      start:'mol NaOH',top:acidMoles,bottom:'mol NaOH',end:acidMoles,reverse:true},
+      start:'mol NaOH',top:acidMoles,bottom:'mol NaOH',end:acidMoles},
     {title:'Calculate the molarity of '+label,formula:'M = n (mol) ÷ V (L)',
       hint:'Use the original acid volume. The target is moles of acid per liter of acid solution. Use 1 for the unitless part of the reciprocal.',
       rows:[
         ...(acid[2]==='mL'?[{...liters,label:'Convert the acid volume to liters'}]:[]),
-        {label:'Use the reciprocal of the acid volume',start:acidMoles,top:'',bottom:'L',end:'mol/L',reverse:true}
+        {label:'Use the reciprocal of the acid volume',start:acidMoles,top:'',bottom:'L',end:'mol/L'}
       ]}
   ];
   const salt={H3PO4:'Na₃PO₄',H2SO4:'Na₂SO₄',HCl:'NaCl'}[formula];

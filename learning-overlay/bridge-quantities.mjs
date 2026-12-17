@@ -30,9 +30,14 @@ function show(n){
 }
 // Reuse the worksheet's actual scales for the reference equality, including
 // area and volume. The offset for absolute temperature is handled separately.
+export function unitRatio(start,end){
+  const dimension=kind(start);
+  if(!dimension||dimension!==kind(end)||dimension==='temperature')return;
+  return scale[start]/scale[end];
+}
 export function unitEquality(start,end){
-  if(!kind(start)||kind(start)!==kind(end)||kind(start)==='temperature')return '';
-  const ratio=scale[start]/scale[end];
+  const ratio=unitRatio(start,end);
+  if(!ratio)return '';
   return ratio>=1?'1 '+start+' = '+show(ratio)+' '+end:show(1/ratio)+' '+start+' = 1 '+end;
 }
 const val=(value,unit)=>show(value)+' '+unit;

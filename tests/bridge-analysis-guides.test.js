@@ -37,7 +37,7 @@ test('combustion analysis, precipitation and redox keep a complete guide with ch
         assert.ok(row.operands.every(o=>o.unit&&o.label));
       }else{
         assert.ok(row.start&&row.bottom);
-        assert.equal(row.reverse,false);
+        assert.ok(!('reverse' in row));
         if(row.top)assert.deepEqual([row.bottom,row.top],[row.start,row.end]);
         else assert.deepEqual([row.bottom,row.end],['L','mol/L']);
       }

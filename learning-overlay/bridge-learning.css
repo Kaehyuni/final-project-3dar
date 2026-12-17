@@ -107,7 +107,7 @@ dialog.bridge-learning { max-width: 33rem; width: calc(100% - 3rem); box-sizing:
 :is(#workspace-assistant,.bridge-learning-card) .bridge-worked li { padding-left:.2rem; margin:.9rem 0; }
 :is(#workspace-assistant,.bridge-learning-card) .bridge-worked li::marker { font-weight:700; color:#285188; }
 :is(#workspace-assistant,.bridge-learning-card) .bridge-worked li p { margin:.25rem 0; }
-/* The whole denominator owns the bar so it follows the factor when flipped. */
+/* Draw the fraction bar across the full denominator, including its unit. */
 :is(.bridge-worked,.bridgeassist-transcript) .learning-fraction {
   display:inline-grid; grid-template-columns:minmax(0,1fr); justify-items:stretch; text-align:center;
   min-width:0; break-inside:avoid;
@@ -297,6 +297,10 @@ dialog.bridge-learning { max-width: 33rem; width: calc(100% - 3rem); box-sizing:
 :is(#workspace-assistant,.bridge-learning-card) .bridge-guide .bridge-jump { margin:.45rem 0; padding:.4rem .65rem; }
 :is(#workspace-assistant,.bridge-learning-card) .bridge-guide :is(.bridge-unit-note,.bridge-count-note) { margin:.55rem 0 0; color:#1b456e; font-size:.88rem; }
 :is(#workspace-assistant,.bridge-learning-card) .bridge-guide [data-check=retry] .bridge-unit-note { color:#922e1c; }
+:is(#workspace-assistant,.bridge-learning-card) .bridge-guide .bridge-number[aria-invalid=true] {
+  border-color:#ad3926; box-shadow:inset 0 0 0 1px #ad3926;
+}
+:is(#workspace-assistant,.bridge-learning-card) .bridge-guide :is([data-check=cancel],[data-check=ratio],[data-check=correct]) .bridge-unit-note { color:#116144; }
 .bridge-unit-note:empty,.bridge-count-note:empty { display:none; }
 @container (max-width:540px) {
   :is(#workspace-assistant,.bridge-learning-card) .bridge-worked ol { padding-left:1.15rem; }

@@ -1,4 +1,6 @@
 import {problemSource} from './bridge-problem-text.mjs';
+import {unitRatio} from './bridge-quantities.mjs';
+import {numericEntry,resultMatch} from './bridge-factor-check.mjs';
 
 // Keep the printed digits. Converting a measurement to Number would turn
 // 0.0300 into 0.03, losing the very information the learner is asking about.
@@ -70,7 +72,7 @@ function measurements(text,requireUnit){
     const places=clean.split('.')[1]?.length||0;
     const label=raw+(unit?' '+unit:'');
     const end=match.index+raw.length+(unitMatch?.[0].length||0);
-    inputs.push({label,unit,places,exponent,ambiguous,figures:ambiguous?null:digits.length,start:match.index,end});
+    inputs.push({raw,label,unit,places,exponent,ambiguous,figures:ambiguous?null:digits.length,start:match.index,end});
   }
   return inputs;
 }
@@ -184,15 +186,114 @@ function differentDensity(problem){
   ];
 }
 
-export function precisionHelp(text,source='',plan=null){
+// A number alone is not a request about rounding. Only a reply to a turn
+// with an established precision can confirm a proposed number of digits.
+function confirmPrecision(text,context){
+  if(!context)return null;
+  const match=/^(?:so[ ,]+)?(?:(?:i|we) (?:would|should) (?:use|keep|report) |(?:would|should|do) (?:i|we) (?:use|keep|report) |(?:it['’]s|use|is it|that means) )?(\d{1,2}|one|two|three|four|five|six|seven|eight|nine|ten)(?: (sig[ -]?figs?|significant (?:figures?|digits?)|sf|decimal places?|dp))?(?:,? (?:right|correct))?[?!.]*$/i.exec(text);
+  if(!match)return null;
+  const n=/^\d+$/.test(match[1])?Number(match[1]):countWords.indexOf(match[1].toLowerCase());
+  const same=n===context.count&&(!match[2]||dp.test(match[2])===context.decimal);
+  const units=context.decimal?dpCount(context.count):sfCount(context.count);
+  return {prompt:(same?'Yes, use ':'Use ')+units+context.forWhat+'. '+context.why,sections:[],precisionContext:context};
+}
+
+// Identify the requested intermediate step from its physical units. Never
+// use a worked example or include pressure and temperature in a mass/volume
+// check. Displacement or multiple samples require more than this one pair.
+function densityHelp(text,plan,inputs,direct,target,precision){
+  const rows=plan?.steps?.flatMap(step=>step.rows||[step])||[];
+  const row=rows.find(r=>r.operators?.join('')==='÷'&&/^(?:kg|mg|g)\/(?:mL|L|cm³|m³)$/.test(r.end));
+  if(!row||direct.length>1)return null;
+  const [massUnit,volumeUnit]=row.end.split('/');
+  const masses=inputs.filter(x=>unitRatio(x.unit,massUnit));
+  const volumes=inputs.filter(x=>unitRatio(x.unit,volumeUnit));
+  if(masses.length!==1||volumes.length!==1)return null;
+  const [mass]=masses,[volume]=volumes;
+  const [submitted]=direct;
+  const gaveAnswer=submitted&&(/\b(?:i (?:got|get|found|calculated|wrote)|my (?:answer|result|density)|correct|right|check this)\b/i.test(text)||
+    /^(?:so )?is (?:it |this )?[-+.\d]/i.test(text)||
+    text.replace(/[?!]$/,'')===submitted.label);
+  const gas=rows.some(r=>r.end==='g/mol'&&r.operands?.[0]?.label==='Gas density');
+  if(!gaveAnswer&&!(gas&&precision&&!submitted&&/\b(?:how many|how (?:do|should)|round|which)\b/i.test(text)))return null;
+  if(/\b(?:convert|determine|calculate|solve for|practice|pressure|temperature)\b/i.test(text))return null;
+  const molar=gas&&(submitted?.unit==='g/mol'||/\bmolar mass\b/i.test(text));
+  const unit=molar?'g/mol':row.end;
+  if(submitted?.unit&&submitted.unit!==unit){
+    if(!/^(?:kg|mg|g)\/(?:mL|L|cm³|m³)$/.test(submitted.unit))return null;
+    return {prompt:'Check the unit first. This step asks for '+unit+'. Express the mass and volume in the matching units, then try again.',sections:[]};
+  }
+  if(submitted&&!submitted.unit&&gas&&!/\b(?:density|molar mass)\b/i.test(text)){
+    return {prompt:'Is that the density in '+row.end+' or the molar mass in g/mol? Include the unit so I can check the right step.',sections:[]};
+  }
+  const value=x=>numericEntry(x.raw)?.value;
+  const m=value(mass)*unitRatio(mass.unit,massUnit);
+  const v=value(volume)*unitRatio(volume.unit,volumeUnit);
+  if(!(m>0&&v>0)||!mass.figures||!volume.figures)return null;
+  const subject=molar?'molar mass':'density';
+  const measured=[mass,volume];
+  let expected=m/v;
+  const lines=[mass.label+' has '+sfCount(mass.figures)+'. '+volume.label+' has '+sfCount(volume.figures)+'.'];
+  if(volume.unit!==volumeUnit)lines.push('The conversion from '+volume.unit+' to '+volumeUnit+' is exact. Keep all '+sfCount(volume.figures)+' from the volume.');
+  if(molar){
+    const temperatures=inputs.filter(x=>x.unit==='°C');
+    const pressures=inputs.filter(x=>x.unit==='mmHg');
+    if(temperatures.length!==1||pressures.length!==1||!pressures[0].figures)return null;
+    const temp=temperatures[0],pressure=pressures[0];
+    const kelvin=value(temp)+273.15;
+    if(!(kelvin>0&&value(pressure)>0)||temp.exponent)return null;
+    const places=Math.min(temp.places,2);
+    const figures=kelvin.toFixed(places).replace('.','').replace(/^0+/,'').length;
+    if(!figures)return null;
+    measured.push(pressure,{label:'The temperature in kelvin',figures});
+    expected=expected*.082057*kelvin/(value(pressure)/760);
+    lines.push('Use M = ρRT/P with the unrounded density. '+pressure.label+' has '+sfCount(pressure.figures)+'. The temperature in kelvin has '+sfCount(figures)+' after applying the decimal-place rule.');
+  }else if(gas){
+    lines.push('Only mass and volume enter ρ = m/V. Temperature and pressure come in later for molar mass.');
+  }
+  const limiting=measured.reduce((a,b)=>a.figures<=b.figures?a:b);
+  if(!Number.isFinite(expected)||expected<=0)return null;
+  const why=target?'Follow the reporting instruction in the question.':
+    'For '+(molar?'multiplication and division':'division')+', the measurement with the fewest significant figures sets the limit. Here, '+limiting.label+' sets that limit.';
+  const context={...(target||{count:limiting.figures,decimal:false}),forWhat:' for '+subject,why};
+  const report=context.decimal?dpCount(context.count):sfCount(context.count);
+  let prompt='Use '+report+' for '+subject+'.';
+  if(submitted){
+    const match=resultMatch(numericEntry(submitted.raw),expected);
+    const shown=submitted.label;
+    const digits=context.decimal?submitted.places:submitted.figures;
+    if(!match){
+      prompt='Recheck the '+subject+'. '+shown+' doesn’t match the measurements. '+
+        (molar?'Use kelvin and atmospheres in M = ρRT/P.':'Divide the mass in '+massUnit+' by the volume in '+volumeUnit+'.');
+    }else if(digits===context.count){
+      prompt='Yes, '+shown+' is correct for '+subject+'.';
+    }else{
+      prompt=match==='exact'?'The numerical value is correct.':'That agrees with the calculation rounded to the place you showed.';
+    }
+    const description=describe(submitted);
+    prompt+=' '+(match&&digits===context.count?description.replace(shown+' has ','It has '):description);
+    if(!match&&digits===context.count)prompt+=' The digit count is right. Recheck the calculation.';
+    else if(digits!==context.count)prompt+=' Use '+report+' for '+subject+'.';
+  }
+  return {prompt,sections:[{title:'Why '+report+'?',lines:[...lines,why]}],precisionContext:context};
+}
+
+export function precisionHelp(text,source='',plan=null,previous=null){
   if(typeof text!=='string')return null;
-  text=text.trim().replace(/\s+/g,' ');
+  text=text.trim().replace(/\s+/g,' ').replace(/([mk]?g) *\/ *(mL|L|cm³|m³|mol)\b/g,'$1/$2');
+  const confirmation=confirmPrecision(text,previous);
+  if(confirmation)return confirmation;
   const problem=question(source,plan);
-  if(!isPrecisionQuestion(text,Boolean(problem)))return null;
+  const precision=isPrecisionQuestion(text,Boolean(problem));
+  if(!precision&&(!plan||text.length>250||!/\d/.test(text)))return null;
+  const direct=measurements(text,false);
+  const problemInputs=measurements(problem,true);
+  const checked=densityHelp(text,plan,problemInputs,direct,targetFor(problem),precision);
+  if(checked)return checked;
+  if(!precision)return null;
   const compare=dp.test(text)&&sf.test(text)||/\b(?:difference|distinguish|compare|versus|vs\.?)\b/i.test(text);
   const general=/\b(?:rules?|(?:what (?:is|are)|how (?:do|does)|explain) (?:a |the )?(?:sig\w*|decimal\w*)|zeroe?s?)\b/i.test(text);
   const exact=/\b(?:exact|counted|defined|exactly\s+\d+(?:\.\d+)?\s+(?!sig|decimal|dp\b|sf\b))\b/i.test(text);
-  const direct=measurements(text,false);
   const explicit=expressionType(text,direct);
   const target=explicit?targetFor(text):targetFor(problem);
   const studentResult=target&&direct.length===1&&/\b(?:i (?:got|wrote|entered)|my (?:answer|result)|round(?:ed)? (?:to|it)|calculator (?:says|shows))\b/i.test(text)?direct[0].label:'';
@@ -200,7 +301,7 @@ export function precisionHelp(text,source='',plan=null){
     /\b(?:how many|count|does|has|have|(?:figures?|digits?|(?:sig)?figs?|places?) (?:in|for))\b/i.test(text)
       &&!/(?:should|do i|do we|use|keep|report|round|why)\b/i.test(text)||
     /\bwhy\b/i.test(text)&&direct.some(n=>n.places||n.unit));
-  const inputs=explicit?direct:measurements(problem,true);
+  const inputs=explicit?direct:problemInputs;
   const op=explicit||operation(problem,plan,inputs);
   const rule=ruleFor(inputs,op);
   const sections=[];
@@ -246,5 +347,11 @@ export function precisionHelp(text,source='',plan=null){
   if(!count&&!compare&&!exact&&!['density','count'].includes(op))add('Round once at the end',
     'Keep extra digits through intermediate steps. A next digit below 5 leaves the last kept digit unchanged. Above 5, or 5 followed by any nonzero digit, increases it by one. For an exact tie, follow your course’s rounding rule.',
     'At 3 significant figures, 0.03786 rounds to 0.0379. At 3 decimal places it rounds to 0.038.');
-  return {prompt,sections};
+  const limit=target||(['density','product','metric'].includes(op)&&inputs.length&&inputs.every(x=>x.figures)
+    ?{count:Math.min(...inputs.map(x=>x.figures)),decimal:false}:null);
+  const response={prompt,sections};
+  if(limit&&!count&&!exact&&!general&&!compare){
+    response.precisionContext={...limit,forWhat:'',why:target?'Follow the reporting instruction in the question.':rule};
+  }
+  return response;
 }

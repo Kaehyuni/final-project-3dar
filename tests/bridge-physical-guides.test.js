@@ -53,6 +53,22 @@ test('molar mass accounts for temperature and pressure, with a density step only
   assert.doesNotMatch(physicalGuide(gas.replace('1.75','1.45')).example.problem,/1\.45 g\/L/);
 });
 
+test('a wrapped Dumas question keeps both targets instead of stopping at density',async()=>{
+  const question=`A volatile liquid is analyzed using the Dumas method. Vapor fills a vented 275.0
+mL flask in a water bath at 98.7 °C and an atmospheric pressure of 744.0 mmHg.
+The vapor condenses to give 0.685 g of liquid. Determine the gas density (in g/L)
+under these conditions and calculate the molar
+mass (in g/mol) of the compound.`;
+  const plan=await planFor(question,async()=>null);
+  assert.deepEqual(plan,setupFor(question.replaceAll('\n',' ')));
+  assert.deepEqual(units(plan),['L','g/L','atm','K','L·atm/mol','g/mol']);
+  assert.equal(plan.steps[1].formula,'ρ = m ÷ V');
+  assert.equal(plan.steps.at(-1).formula,'M = ρ × RT ÷ P');
+  assert.doesNotMatch(JSON.stringify(plan.steps),/"(?:value|answer|math|result|lines)":/);
+  assert.doesNotMatch(plan.example.problem,/275\.0|98\.7|744\.0|0\.685/);
+  assert.match(plan.example.answer,/Density = .* g\/L\. Molar mass = .* g\/mol\./);
+});
+
 test('gas collected over water flags a required table lookup and retains the reverse mole ratio',()=>{
   const plan=physicalGuide(wet);
   assert.match(plan.prompt,/Look up the water vapor pressure/);

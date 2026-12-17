@@ -61,6 +61,7 @@ export async function applyBridgeLearning(publish) {
     'bridge-breakdown.mjs':'js/bridge-breakdown.mjs',
     'bridge-formulas.mjs':'js/bridge-formulas.mjs',
     'bridge-worked.mjs':'js/bridge-worked.mjs',
+    'bridge-factor-check.mjs':'js/bridge-factor-check.mjs',
     'bridge-reaction.mjs':'js/bridge-reaction.mjs'
   };
   const assistant=join(publish,'assistant.html');

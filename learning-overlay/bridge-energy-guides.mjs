@@ -15,7 +15,7 @@ export function calculation(formula,end,operator,...terms){
   return {label:formula,formula,end,operands,operators:terms.slice(1).map(()=>operator)};
 }
 export function conversion(formula,start,end){
-  return {label:formula,formula,start,top:end,bottom:start,end,reverse:false};
+  return {label:formula,formula,start,top:end,bottom:start,end};
 }
 export function guide(prompt,problem){
   const steps=[],example={problem,steps:[]};

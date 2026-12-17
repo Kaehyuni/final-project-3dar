@@ -186,7 +186,7 @@ function worksheetPreview(row){
   for(const root of [log,composer]){
    root.addEventListener('input',guard.refresh);
    root.addEventListener('click',event=>{
-    if(event.target.closest('.bridge-flip,.composer-math-tools'))guard.refresh();
+    if(event.target.closest('.composer-math-tools'))guard.refresh();
    });
   }
   const review=composer.querySelector('.bridge-reader');

@@ -4,13 +4,46 @@ import {readFile} from 'node:fs/promises';
 import {precisionHelp,precisionNote} from '../learning-overlay/bridge-precision.mjs';
 import {quantityPlan} from '../learning-overlay/bridge-quantities.mjs';
 import {explainTitration} from '../learning-overlay/bridge-titration.mjs';
+import {physicalGuide} from '../learning-overlay/bridge-physical-guides.mjs';
 
 const density='A materials lab weighs a small sample at 13.9 g. Its displacement volume is 7.4 mL. What density does this give, shown to three decimal places for comparison?';
+const vapor='In the Dumas method a vapor fills a 250.0 mL flask at 99.5°C and 748.0 mmHg. The condensed vapor weighs 0.785 g. Find the gas density in g/L and molar mass in g/mol.';
 function answer(...args){
   const {prompt,sections}=precisionHelp(...args);
   assert.ok(prompt&&sections.length);
   return [prompt,...sections.flatMap(section=>section.lines)].join(' ');
 }
+
+test('check a submitted vapor density independently of its significant figures and keep the reply context',()=>{
+  const plan=physicalGuide(vapor);
+  const first=precisionHelp('So I got 3.14 g/L how many sigfigs should I use for this problem?',vapor,plan);
+  assert.match(first.prompt,/^Yes, 3\.14 g\/L is correct.*3 significant figures and 2 decimal places/);
+  const why=first.sections[0].lines.join(' ');
+  assert.match(why,/0\.785 g has 3.*250\.0 mL has 4.*exact/);
+  assert.doesNotMatch(why,/97\.6/);
+  const confirm=text=>precisionHelp(text,vapor,plan,first.precisionContext);
+  assert.match(confirm('So I would use 3?').prompt,/^Yes, use 3 significant figures for density/);
+  assert.match(confirm('Four?').prompt,/^Use 3 significant figures/);
+  assert.doesNotMatch(confirm('So 3 decimal places?').prompt,/^Yes/);
+  assert.equal(precisionHelp('So I would use 3?',vapor,plan),null);
+  assert.equal(confirm('What element is 3?'),null);
+  assert.match(answer('I got 31.4 g/L, is that correct?',vapor,plan),/^Recheck.*3 significant figures/);
+  assert.doesNotMatch(answer('I got 31.4 g/L, is that correct?',vapor,plan),/3\.14/);
+  assert.match(answer('Is 3.140 g/L correct?',vapor,plan),/numerical value is correct.*4 significant figures.*Use 3/);
+  assert.match(precisionHelp('Is 3.14 g/mL right?',vapor,plan).prompt,/Check the unit/);
+  assert.match(precisionHelp('I got 3.14',vapor,plan).prompt,/Include the unit/);
+  assert.match(answer('I got 97.6 g/mol, is that correct?',vapor,plan),/correct for molar mass.*kelvin/);
+});
+
+test('change the answer and limiting measurement when the problem changes',()=>{
+  const source=vapor.replace('250.0','25').replace('0.785','0.8500');
+  const plan=physicalGuide(source);
+  assert.match(answer('I got 34 g/L, is this right?',source,plan),/^Yes.*2 significant figures.*25 mL sets/);
+  assert.match(answer('I got 3.14 g/L, is this right?',source,plan),/^Recheck/);
+  assert.doesNotMatch(answer('How many sig figs for density?',source,plan),/34 g\/L/);
+  const other='A metal weighs 12.0 g. Its volume is 6.00 mL. Find the density.';
+  assert.match(answer('I got 2.00 g/mL. Is that correct?',other,quantityPlan(other)),/^Yes.*3 significant figures/);
+});
 
 test('give the comparison format, distinguish measurement precision, and leave the actual density unsolved',()=>{
   for(const question of ['How many sigfigs do I use?','Why two sig figs?','How should I round it?','Why 2 instead of 3?']){

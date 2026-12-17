@@ -30,7 +30,7 @@ export function guide(prompt,problem){
   function factor(title,hint,formula,amount,start,end,top,bottom,display=show){
     const result=amount*top/bottom;
     const line=[value(amount,start),value(top,end),value(bottom,start),value(display(result),end),start];
-    add(title,hint,formula,{start,top:end,bottom:start,end,reverse:false},{lines:[line]});
+    add(title,hint,formula,{start,top:end,bottom:start,end},{lines:[line]});
     return result;
   }
   function calculate(title,hint,formula,inputs,operations,end,display=show){

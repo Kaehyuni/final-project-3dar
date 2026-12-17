@@ -294,9 +294,10 @@ export function worksheetHelp(text,lesson){
 // Keep a reference to the original worksheet, never a copy of its live inputs.
 // Only a consecutive follow-up inherits this reference. A new question or
 // clearing the chat breaks the chain.
-function coaching({prompt,sections=[]},lesson){
+function coaching({prompt,sections=[],precisionContext},lesson){
   return {prompt,keepContext:true,showSteps(reply){
     if(lesson)reply.bridgeLesson=lesson;
+    if(precisionContext)reply.bridgePrecision=precisionContext;
     if(!sections.length)return;
     const container=element('div');
     container.className='bridge-feedback';
@@ -333,12 +334,12 @@ async function referenceHelp(text,lesson,previous){
   }};
 }
 
-function followup(text,lesson){
+function followup(text,lesson,previousPrecision){
   const quantum=quantumHelp(text);
   if(quantum)return coaching(quantum,lesson);
   const conversation=conversationReply(text,Boolean(lesson));
   if(conversation)return coaching({prompt:conversation},lesson);
-  const precision=precisionHelp(text,lesson?.source,lesson?.plan);
+  const precision=precisionHelp(text,lesson?.source,lesson?.plan,previousPrecision);
   if(precision){
     // Students may already have entered a rounded result. Explain the
     // display they chose without calculating a missing answer for them.
@@ -370,7 +371,7 @@ async function inspectWork(text,options){
 }
 
 // Use only arithmetic rows the student has actually filled in. Read
-// operations from the template itself so a blank or flipped fraction
+// operations from the template itself so a partially filled expression
 // can never be mistaken for a completed calculation.
 function enteredWork(lesson){
   const fields=lesson.guide.querySelectorAll('.bridge-template .bridge-expression');
@@ -468,11 +469,12 @@ async function readAttachment({text,instruction,existing,interpretation,analysis
   if(!calculator&&!parts&&(existing||interpretation||problemText||fromImage&&analysis?.review||continuedAnalysis(text,lesson))){
     const guide=await guideFor(text,existing,interpretation,scan);
     if(guide){
-      const precision=precisionHelp(instruction,text,existing?.bridgePlan);
-      if(!precision)return guide;
+      if(!instruction)return guide;
       return {...guide,showSteps(reply){
         guide.showSteps?.(reply);
         if(reply.bridgeLesson){
+          const precision=precisionHelp(instruction,text,reply.bridgeLesson.plan);
+          if(!precision)return;
           reply.append(element('p',precision.prompt));
           coaching(precision,reply.bridgeLesson).showSteps(reply);
         }
@@ -622,7 +624,7 @@ function mountReader(form){
     }
     const lesson=previous?.bridgeLesson;
     if(lesson?.plan.followups?.includes(questionKey(value)))return worksheetHelp('next step',lesson);
-    return followup(value,lesson)||{resolveProblem:async()=>{
+    return followup(value,lesson,previous?.bridgePrecision)||{resolveProblem:async()=>{
       if(!wordProblem(value)||/\b(?:atomic number|protons|electrons)\b/i.test(value)&&value.length<85){
         const reference=await referenceHelp(value,lesson,previous?.bridgeReference);
         if(reference)return reference;
