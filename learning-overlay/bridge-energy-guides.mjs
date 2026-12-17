@@ -2,7 +2,7 @@ import {parseEquation} from './bridge-atoms.mjs';
 
 // Use the question to choose a method and avoid reusing measurements. Only
 // the independent example gets values. The student's rows contain labels.
-function choose(text,build){
+export function choose(text,build){
   const used=new Set([...text.matchAll(/(?<![\w.])(?:\d+(?:\.\d+)?|\.\d+)(?:e[+-]?\d+)?/gi)].map(m=>Number(m[0])));
   for(let i=0;i<30;i++){
     const sample=build(i);
@@ -10,14 +10,14 @@ function choose(text,build){
   }
 }
 
-function calculation(formula,end,operator,...terms){
+export function calculation(formula,end,operator,...terms){
   const operands=terms.map(([label,unit])=>({label,unit}));
   return {label:formula,formula,end,operands,operators:terms.slice(1).map(()=>operator)};
 }
-function conversion(formula,start,end){
+export function conversion(formula,start,end){
   return {label:formula,formula,start,top:end,bottom:start,end,reverse:false};
 }
-function guide(prompt,problem){
+export function guide(prompt,problem){
   const steps=[],example={problem,steps:[]};
   function add(title,hint,rows,work){
     steps.push({title,hint,rows:Array.isArray(rows)?rows:[rows]});
@@ -59,7 +59,7 @@ function calorimetry(text){
 }
 
 const power=n=>n.toString().replace(/[-0-9]/g,d=>'⁻⁰¹²³⁴⁵⁶⁷⁸⁹'['-0123456789'.indexOf(d)]);
-function sci(value,digits){
+export function sci(value,digits){
   const [m,e]=value.toExponential(digits-1).split('e');
   return m+' × 10'+power(Number(e));
 }
@@ -134,14 +134,14 @@ function hess(text){
 // Use one mole of fuel as the basis. Carbon and hydrogen masses follow the
 // course periodic table. The practice data are rounded to whole kJ/mol and
 // refer to gaseous water rather than the liquid water in many data tables.
-function combustion(text,fuel){
-  const sample=choose(text,i=>[(8.02+i/100).toFixed(2)]);
+function combustion(text,fuel,withMass){
+  const sample=withMass?choose(text,i=>[(8.02+i/100).toFixed(2)]):[];
   if(!sample)return null;
   const [mass]=sample;
-  const moles=mass/16.043;
-  const released=(moles*803).toPrecision(3);
-  const {plan,add}=guide('Use formation enthalpies to find the energy change per mole of fuel. Then scale it to the amount burned.',
-    'Burn '+mass+' g of methane according to CH₄(g) + 2 O₂(g) → CO₂(g) + 2 H₂O(g). Use rounded ΔH°f values in kJ/mol of −75 for CH₄(g), −394 for CO₂(g) and −242 for H₂O(g). Find the reaction enthalpy per mole and heat released by this sample.');
+  const {plan,add}=guide('Use formation enthalpies to find the energy change per mole of fuel. '+
+    (withMass?'Then scale it to the amount burned.':'For an equation using one mole of fuel, this is also the number of kJ for the reaction as written.'),
+    'Burn '+(withMass?mass+' g of ':'')+'methane according to CH₄(g) + 2 O₂(g) → CO₂(g) + 2 H₂O(g). Use rounded ΔH°f values in kJ/mol of −75 for CH₄(g), −394 for CO₂(g) and −242 for H₂O(g). Find the reaction enthalpy per mole'+
+    (withMass?' and heat released by this sample.':'.'));
   plan.steps.push({title:'Check the balanced equation',model:parseEquation(fuel+' + O₂ → CO₂ + H₂O'),
     hint:'Check each atom count for one mole of fuel. The coefficients tell you how many moles of each substance to use.'});
   plan.example.equation='CH₄(g) + 2 O₂(g) → CO₂(g) + 2 H₂O(g)';
@@ -159,6 +159,10 @@ function combustion(text,fuel){
   add('Find the standard reaction enthalpy','Subtract the signed reactant total from the product total. Subtracting a negative adds its magnitude.',
     calculation('ΔH°(rxn) = ΣνΔH°f(products) − ΣνΔH°f(reactants)','kJ/mol','−',['Products total','kJ/mol'],['Reactants total','kJ/mol']),
     '−878 kJ/mol − (−75 kJ/mol) = −803 kJ/mol');
+  plan.example.answer='ΔH°(rxn) = −803 kJ/mol of CH₄.';
+  if(!withMass)return plan;
+  const moles=mass/16.043;
+  const released=(moles*803).toPrecision(3);
   const contribution=s=>calculation(s+' contribution = atom count × M('+s+')','g/mol','×',
     [s+' count','unitless'],[s+' molar mass','g/mol']);
   add('Find the fuel’s molar mass','Use the subscripts of one fuel molecule with the periodic table masses of carbon and hydrogen. A missing subscript means one.',
@@ -171,7 +175,7 @@ function combustion(text,fuel){
     calculation('q(reaction) = n(fuel) × ΔH°(rxn)','kJ','×',['Fuel amount','mol'],['Molar reaction enthalpy','kJ/mol']),
     {math:moles.toPrecision(6)+' mol × (−803 kJ/mol) ≈ −'+released+' kJ',
       note:'The product and reactant totals are given to the nearest kJ/mol. The molar enthalpy and mass each support three significant figures in the heat.'});
-  plan.example.answer='ΔH°(rxn) = −803 kJ/mol of CH₄. The sample releases '+released+' kJ.';
+  plan.example.answer+=' The sample releases '+released+' kJ.';
   return plan;
 }
 
@@ -206,10 +210,16 @@ export function energyGuide(value){
   }
   if(/thermochemical|Hess|formation/i.test(text)&&(text.match(/→/g)||[]).length>=3&&
      (text.match(/\d\s*kJ\b(?!\s*(?:\/|per))/gi)||[]).length===3)return hess(text);
-  if(/combustion|burn\w*/i.test(text)&&/formation|ΔH°?_?f/i.test(text)&&/heat|released/i.test(text)&&
-     /\d\s*g(?:rams?)?\b/i.test(text)&&(text.match(/kJ\s*\/\s*mol\b/gi)||[]).length>=3){
+  if(/combustion|burn\w*/i.test(text)&&/formation|ΔH°?_?f/i.test(text)&&
+     (text.match(/kJ\s*\/\s*mol\b/gi)||[]).length>=3){
     const fuel=hydrocarbon(text);
-    if(fuel)return combustion(text,fuel);
+    if(!fuel)return null;
+    if(/heat|released/i.test(text)&&/\d\s*g(?:rams?)?\b/i.test(text))return combustion(text,fuel,true);
+    // A question asking only for ΔH° of the equation needs no sample mass.
+    // The reference burns methane, so it must not solve the same reaction.
+    if(fuel!=='CH4'&&/enthalpy of (?:the )?(?:reaction|combustion)|ΔH°?_?rxn/i.test(text)&&
+       !/\b(?:released|sample|incomplete)\b|\d\s*(?:g|grams?|mol|moles?)\b/i.test(text)&&
+       (text.match(/\d\s*kJ\s*\/\s*mol\b/gi)||[]).length>=3)return combustion(text,fuel,false);
   }
   return null;
 }

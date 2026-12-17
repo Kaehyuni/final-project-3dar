@@ -1,9 +1,10 @@
 import {formulaAtoms} from './bridge-atoms.mjs';
+import {quantumTuple,quantumLabels} from './bridge-quantum-notation.mjs';
 
 // A second, local reading of typeset math. Tesseract supplies the prose. Use
 // the source pixels for symbols that can be smaller than a punctuation mark.
 const size=14;
-const alphabet='ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789()+→Δ°−=[]?';
+const alphabet='ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789()+→Δ°−=[]?σπ';
 const labelLetters=[...'abcdefghijklmnopqrstuvwxyz','ln','rxn'];
 let templates;
 
@@ -350,7 +351,58 @@ function inlineFormula(value){
   return /[₀-₉⁺⁻_]/.test(core)&&validFormula(core);
 }
 
-function reviseLine(line,runs){
+// When the OCR word includes punctuation, a raised digit can be mistaken for
+// that punctuation. Cross-check the original word against its own ink only.
+function scienceWord(raw,marks,before,after,source){
+  const clear=m=>m.score===undefined||m.score<=.17;
+  const shape=marks.map(glyphText).join('');
+  if(!marks.length)return;
+  // Three parallel bars distinguish a triple bond from an equals sign.
+  if(raw==='='&&/[A-Z]\s*$/.test(before)&&/^\s*[A-Z]/.test(after)&&marks.length===3&&
+    marks.every(m=>m.char==='−'&&overlap(m,marks[0])>.85*m.width))return '≡';
+  if(raw==='m'&&shape==='n'&&marks.every(clear)&&/^\s*=\s*\d+\s+energy level/i.test(after))return 'n';
+  if(raw==='(AE)'&&marks[1]?.char==='Δ'&&clear(marks[1])&&/change in energy\s*$/i.test(before))return '(ΔE)';
+  if(/^\(R[^\d\s]{1,3}$/.test(raw)&&/\bRydberg constant for energy\s*$/i.test(before)&&
+    /^\s*=\s*\d/.test(after)&&shape.startsWith('(R')&&marks.length===4){
+    // A thin italic H can break at its crossbar into two lowered stems.
+    const [,,a,b]=marks;
+    if(a.level==='low'&&b.level==='low'&&a.height>.5*marks[1].height&&
+      Math.abs(a.height-b.height)<=1&&Math.abs(a.top-b.top)<=1&&b.left-a.right<.38*a.height&&
+      a.width<=.55*a.height&&b.width<=.55*b.height)return '(R_H';
+  }
+  if(/^\(T[a-z]\)$/.test(raw)&&shape==='(Tf)'&&marks.every(clear)&&
+    marks[2].bottom-marks[1].bottom>marks[1].height*.3)return '(T_f)';
+  if(/^10\S{1,5}$/.test(raw)&&/\d\s*[×x]\s*$/.test(before)&&/^[1I]0[⁺⁻]?[⁰¹²³⁴⁵⁶⁷⁸⁹]{1,3}$/.test(shape)&&
+    marks.every(m=>clear(m)||m.level==='high'&&m.char==='1'&&m.width<=m.height*.5&&m.score<.28))return '10'+shape.slice(2);
+  if(/\bisotopes?\b/i.test(source)&&/^[⁰¹²³⁴⁵⁶⁷⁸⁹]{1,3}(?:[A-Z][a-z]?)?$/.test(shape)&&marks.every(clear)){
+    const atom=shape.match(/[A-Z][a-z]?$/)?.[0];
+    if(atom?raw.endsWith(atom):/^\n[A-Z][a-z]?\b/.test(after))return shape;
+  }
+  if(/^IE[,;0-9]/.test(raw)&&/^IE[₀-₉]$/.test(shape.slice(0,3))&&marks.slice(0,3).every(clear))return shape.slice(0,3)+raw.slice(3);
+  if(/\b(?:sigma|pi) \(/i.test(source)&&/^(?:[07go]|77|\((?:0|77)\))$/.test(raw)&&
+    /^\(?[σπ]\)?$/.test(shape)&&marks.every(clear))return shape;
+  // A semicolon or comma can be a separate low component at the right edge.
+  const suffix=raw.match(/[,;:.]$/)?.[0]||'';
+  const letters=marks.slice();
+  const ionList=/\bisoelectronic species\b/i.test(source);
+  if(suffix||ionList)while(letters.length>1&&letters.at(-1).height<marks[0].height*.45&&
+    letters.at(-1).width<marks[0].height*.35)letters.pop();
+  if(!letters.every(clear))return;
+  const token=letters.map(glyphText).join('');
+  if(ionList&&/^[OX][⁰¹²³⁴⁵⁶⁷⁸⁹]*[⁺⁻]$/.test(token)&&/^[OX0]/.test(raw))
+    return token+(letters.length!==marks.length?',':'');
+  if(suffix&&letters.length===marks.length)return;
+  if(/^(?:sp|[1-7][spdf])/i.test(raw)&&/^(?:Sp[²³](?:d²?)?|(?:[1-7][Spdf][⁰¹²³⁴⁵⁶⁷⁸⁹]{1,2})+)$/.test(token))
+    return token.toLowerCase()+suffix;
+  if(!suffix||!/[₀-₉⁺⁻]/.test(token)||!/[A-Z]/.test(raw)||/\d\.\d/.test(raw))return;
+  // I and lowercase l can be identical strokes. Only accept the latter
+  // when the text engine independently reads the same element symbol.
+  const formula=token.replace(/[A-Z]I/g,pair=>raw.includes(pair[0]+'l')?pair[0]+'l':pair);
+  const core=formula.startsWith('(')&&formula.endsWith(')')?formula.slice(1,-1):formula;
+  if(validFormula(core)||/^X[⁰¹²³⁴⁵⁶⁷⁸⁹]*[⁺⁻]$/.test(core))return formula+suffix;
+}
+
+function reviseLine(line,runs,band,source,lineStart){
   const words=line.words;
   let text=line.text.trim(),cursor=0;
   const ranges=[];
@@ -362,20 +414,48 @@ function reviseLine(line,runs){
   }
   // A pair of identical upright strokes in an oxidation state may scan
   // as two lowercase Ls. Require the strokes as well as the name context.
-  text=text.replace(/\b([a-z]{3,})\(ll\)/gi,(original,name,at)=>{
+  text=text.replace(/\b([a-z]{3,})\(l{2,3}\)/gi,(original,name,at)=>{
     const index=ranges.findIndex(r=>r.start<=at&&r.end>=at+original.length);
     if(index<0||!/[₀-₉]|[A-Z][a-z]?[A-Z]|\b(?:solution|ions?|nitrate|oxide|chloride|sulfate)\b/.test(text))return original;
-    const run=runs.find(r=>overlap(r,ranges[index])>0&&r.marks.at(-4)?.char==='('&&r.marks.at(-1)?.char===')');
+    const count=original.length-name.length-2;
+    const run=runs.find(r=>overlap(r,ranges[index])>0&&r.marks.at(-count-2)?.char==='('&&r.marks.at(-1)?.char===')');
     if(!run)return original;
-    const [a,b]=run.marks.slice(-3,-1);
-    return [a,b].every(m=>m.width<m.height*.23&&m.height>10)&&Math.abs(a.height-b.height)<=1?name+'(II)':original;
+    const strokes=run.marks.slice(-count-1,-1);
+    return strokes.every(m=>m.width<m.height*.23&&m.height>10&&Math.abs(m.height-strokes[0].height)<=1)?name+'('+'I'.repeat(count)+')':original;
   });
   const edits=[];
+  // On a formation-enthalpy table the OCR engine can split a single
+  // round bullet into two letters. Never remove an element or a coefficient.
+  if(/^eo?\s+[A-Z].+\([gls]\):\s*[−+-]?\d.*kJ\/mol\b/.test(text)){
+    const mark=band.marks[0];
+    if(mark&&mark.width>=.32*band.height&&mark.height<=.55*band.height&&
+      Math.abs(mark.width-mark.height)<=2&&mark.bottom<band.base-.1*band.height&&
+      overlap(mark,ranges[0])>=.9*mark.width&&band.marks[1]?.left>mark.right+band.height)
+      edits.push({start:0,end:ranges[0].end,value:'•'});
+  }
+  for(const {start,end,left,right} of ranges){
+    const raw=text.slice(start,end);
+    if(!/[A-Z0-9]|^[mgo=]$|^sp/.test(raw))continue;
+    const marks=band.marks.filter(m=>overlap(m,{left,right})>.5*m.width);
+    const value=scienceWord(raw,marks,text.slice(0,start),source.slice(lineStart+end),source);
+    if(value&&value!==raw)edits.push({start,end,value});
+  }
   // OCR sometimes splits a compound unit into several words. Check the
   // dash shape against the height of the whole unit, keeping subtraction.
-  for(const match of text.matchAll(/\bk?J\/\(k?g\s*[-−]\s*(?:°\s*C|K)\)/g)){
+  for(const match of text.matchAll(/\bk?J\/\(?k?g\s*[-−]\s*(?:[°*]\s*C|K)\)?/g)){
     const start=match.index,end=start+match[0].length;
     const parts=words.filter((_,i)=>ranges[i].start<end&&ranges[i].end>start);
+    const unitMark=ranges.find(r=>r.start>=start&&r.end<=end&&/^[-−][°*]$/.test(text.slice(r.start,r.end)));
+    if(unitMark){
+      const marks=band.marks.filter(m=>overlap(m,unitMark)>.5*m.width);
+      const [dot,degree]=marks;
+      if(marks.length===2&&degree.char==='°'&&degree.level==='high'&&dot.height<band.height*.23&&
+        Math.abs(dot.width-dot.height)<=Math.max(1,dot.width*.3)&&dot.bottom<band.base-band.height*.12){
+        const unit=match[0].replace(/[-−][°*]/,'·°').replace(/\s/g,'');
+        edits.push({start,end,value:unit.replace(/\/(k?g·°C)/,'/($1)')});
+        continue;
+      }
+    }
     const symbol=parts.flatMap(word=>word.symbols??[]).find(s=>/^[-−]$/.test(s.text));
     if(!symbol?.bbox)continue;
     const {x0,x1,y0,y1}=symbol.bbox;
@@ -390,6 +470,7 @@ function reviseLine(line,runs){
     const matched=ranges.filter(r=>overlap(run,r)>.45*(r.right-r.left+1));
     if(!matched.length)continue;
     const {start,left}=matched[0],{end,right}=matched.at(-1);
+    if(edits.some(e=>e.start<end&&e.end>start))continue;
     if(left<run.left-10||right>run.right+10)continue;
     const raw=text.slice(start,end);
     if(run.heat){
@@ -404,6 +485,32 @@ function reviseLine(line,runs){
     // a misplaced character in the formula is allowed to differ.
     if(/\d[.,]\d/.test(raw)||(!/[\p{Lu}]/u.test(raw)&&!(/^[A-Z]_i$/.test(run.text)&&/^[17][;,:]$/.test(raw)))||/[a-z]{4}/.test(raw))continue;
     if(raw!==run.text)edits.push({start,end,value:run.text});
+  }
+  // Look for variable labels split across several OCR words. Require both
+  // the corresponding scientific term and matching marks in that span.
+  const ink=match=>ranges.filter(r=>r.start>=match.index&&r.end<=match.index+match[0].length)
+    .flatMap(r=>band.marks.filter(m=>overlap(m,r)>.5*m.width));
+  const replace=(match,value)=>{
+    const start=match.index,end=start+match[0].length;
+    if(!edits.some(e=>e.start<end&&e.end>start))edits.push({start,end,value});
+  };
+  const planck=/\bPlanck/i.test(text)&&/\bJ\s*[-−]\s*[5s]\)[,.]?/.exec(text);
+  if(planck){
+    const [j,dot,s,close]=ink(planck);
+    if(j?.char==='J'&&s?.char==='S'&&s.score<=.13&&close?.char===')'&&
+      dot.width<=.25*j.height&&dot.height<=.25*j.height&&Math.abs(dot.width-dot.height)<=1&&
+      dot.bottom<j.bottom-.14*j.height)replace(planck,planck[0].replace(/J\s*[-−]\s*[5s]/,'J·s'));
+  }
+  const heat=/\b(?:enthalp\w*|combustion)\b/i.test(text)&&/\(?[AΔ]H[?®",.°]+(?:\s+(?:[,.]+|[fF]x))?\)?:?(?!\w)/.exec(text);
+  if(heat){
+    const marks=ink(heat);
+    const base=marks.map(m=>m.char).join('');
+    const index=marks.filter(m=>m.level==='low');
+    if(/formation/i.test(text)&&base.startsWith('(ΔH°f)')&&marks[4]?.char==='f'&&marks[4].bottom>marks[2].bottom+.2*band.height)
+      replace(heat,'(ΔH°_f)'+(base.endsWith('+.')?':':''));
+    if(/reaction|combustion/i.test(text)&&/^(?:ΔH°|\(.+\))/.test(base)&&index[0]?.char==='rxn'&&
+      (index.length===1&&index[0].score<.12||index.length===2&&index[1].char==='n'&&base.startsWith('ΔH°')))
+      replace(heat,base.startsWith('(')?'(ΔH°_rxn)':'ΔH°_rxn');
   }
   for(const {start,end,value} of edits.sort((a,b)=>b.start-a.start))text=text.slice(0,start)+value+text.slice(end);
   return text;
@@ -424,7 +531,7 @@ export function restoreNotation(data,bands){
   let changed=false,review=false;
   const edits=[];
   for(const band of bands){
-    if(band.height<13||!band.base||!band.marks.some(m=>m.level||m.char==='→'))continue;
+    if(band.height<13||!band.base||!band.marks.some(m=>m.level||m.char==='→')&&!/energy level|temperature/i.test(data.text))continue;
     const candidates=located.filter(({line:{bbox}})=>band.base>=bbox.y0&&band.base<=bbox.y1+3);
     const runs=groups(band);
     if(!candidates.length){
@@ -434,14 +541,16 @@ export function restoreNotation(data,bands){
       if(!missing||!missing.includes('→'))continue;
       const next=located.find(l=>l.line.bbox.y0>band.bottom);
       const at=next?.start??data.text.length;
-      edits.push({start:at,end:at,value:'\n'+missing+'\n'});
+      edits.push({start:at,end:at,value:(at&&!data.text.slice(0,at).endsWith('\n')?'\n':'')+missing+'\n'});
       changed=review=true;
       continue;
     }
     if(candidates.length!==1)continue;
     const [{start,end,line,raw}]=candidates;
     const equation=equationLine(runs,raw);
-    const value=equation||reviseLine(line,runs);
+    const tuple=/quantum numbers/i.test(data.text)&&quantumTuple(band,raw);
+    const value=tuple||equation||reviseLine(line,runs,band,data.text,start);
+    if(tuple||/\b(?:quantum numbers?|hybridization|isotopes|ionization energies|Rydberg|electron configuration|sigma bonds?)\b/i.test(data.text))review=true;
     if(value&&value!==raw){
       // A disagreement about an already visible digit or a decimal needs
       // confirmation, even when the full-page confidence was high.
@@ -458,8 +567,13 @@ export function restoreNotation(data,bands){
   }
   if(!changed&&!review)return;
   let text=data.text;
-  for(const {start,end,value} of edits.sort((a,b)=>b.start-a.start)){
+  // An omitted reaction is inserted at the start of the following line.
+  // Replace that line first, while its original offsets still point to it.
+  for(const {start,end,value} of edits.sort((a,b)=>b.start-a.start||b.end-a.end)){
     text=text.slice(0,start)+value+text.slice(end);
   }
+  if(/\bisotopes?\b/i.test(text))text=text.replace(/([⁰¹²³⁴⁵⁶⁷⁸⁹])\n([A-Z][a-z]?)\b/g,'$1$2');
+  if(/\benergy level/i.test(text))text=text.replace(/\bn\s*\n+\s*=\s*(?=\d+\s+energy level)/gi,'n = ');
+  if(/\bquantum numbers?\b/i.test(text))text=quantumLabels(text,bands);
   return {text,review};
 }

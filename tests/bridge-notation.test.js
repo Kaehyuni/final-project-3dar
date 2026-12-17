@@ -138,6 +138,21 @@ test('insert a missing complete equation between neighboring lines only with rev
   assert.equal(restoreNotation(data,[row('','Xx_2 + O_2 → XxO_2',82).band]),undefined);
 });
 
+test('insert a missing equation without overwriting corrections at the same offset',()=>{
+  const title=row('Heat');
+  const equation=row('','2KClO_3(s) → 2KCl(s) + 3O_2(g)',82);
+  const line=row('O, at 25.0°C','O_2 at 25.0°C',132);
+  const result=restoreNotation(scan(title,line),[title.band,equation.band,line.band]);
+  assert.deepEqual(result,{text:'Heat\n2KClO₃(s) → 2KCl(s) + 3O₂(g)\nO₂ at 25.0°C',review:true});
+});
+
+test('recover exponent signs, preposed mass numbers and a raised orbital occupation',()=>{
+  const line=row('isotope 3X 2.17 x 107# J 3d>','isotope ^6^3X 2.17 x 10^−^1^8 J 3d^5');
+  assert.deepEqual(restoreNotation(scan(line),[line.band]),{
+    text:'isotope ⁶³X 2.17 x 10⁻¹⁸ J 3d⁵',review:true
+  });
+});
+
 test('skip ambiguous line geometry and avoid duplicating OCR lines with failed text alignment',()=>{
   const {band}=row('','H_2 + Cl_2 → 2HCl',82);
   assert.equal(restoreNotation(scan(row('First','First',82),row('Second','Second',82)),[band]),undefined);

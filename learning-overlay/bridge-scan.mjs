@@ -73,9 +73,10 @@ export function createScan({type,src,reducedMotion}={}){
     if(i<0)return;
     if(element.dataset.stage!==stage){
       element.dataset.stage=stage;
-      title.textContent=stages[i][1];
       labels.forEach((label,k)=>{label.dataset.state=k===i?'active':k<i?'done':'pending';});
     }
+    const message=stage==='transcribe'&&progress===undefined?'Loading image reader':stages[i][1];
+    if(title.textContent!==message)title.textContent=message;
     const value=stage==='transcribe'&&Number.isFinite(progress)&&progress>=0&&progress<=1
       ?Math.floor(progress*100)+'%':'';
     if(percent.textContent!==value)percent.textContent=value;

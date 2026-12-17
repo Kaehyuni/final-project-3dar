@@ -75,7 +75,7 @@ dialog.bridge-learning { max-width: 33rem; width: calc(100% - 3rem); box-sizing:
 #bridge-review-count.bridge-over-limit { color:#a12412; }
 #workspace-assistant .chat-form #bridge-reader-text {
   min-height:6rem; height:clamp(6rem,22dvh,12rem); max-height:unset; padding:.65rem .75rem; margin:.35rem 0 .8rem;
-  background:white; box-shadow:inset 0 0 0 1px #a7bcd8; font-size:1rem; overflow:auto;
+  background:white; box-shadow:inset 0 0 0 1px #a7bcd8; font-size:1rem; overflow-y:auto;
 }
 #bridge-attachment-review .bridge-learning-actions button { font-size:.82rem; font-weight:650; }
 #bridge-attachment-review .bridge-learning-actions button:disabled { opacity:.55; cursor:default; }
@@ -378,11 +378,12 @@ dialog.bridge-learning { max-width: 33rem; width: calc(100% - 3rem); box-sizing:
 }
 
 #workspace-assistant .bridge-photo-review {
+  display:flex; flex-wrap:wrap; align-items:center; gap:.65rem;
   margin:.65rem 0; padding:.85rem; border:1px solid #c1d5ef; border-radius:.75rem; background:#f5f8fd;
 }
-#workspace-assistant .bridge-photo-review label { display:block; font-size:.88rem; font-weight:700; }
+#workspace-assistant .bridge-photo-review label { display:block; flex:1 0 100%; min-width:0; font-size:.88rem; font-weight:700; }
 #workspace-assistant .bridge-photo-review textarea {
-  display:block; width:100%; box-sizing:border-box; padding:.65rem; margin:.45rem 0 .7rem;
+  display:block; width:100%; box-sizing:border-box; padding:.65rem; margin:.45rem 0 0;
   font:400 1rem/1.5 system-ui,sans-serif; color:#142743; background:white; border:1px solid #8eaed4; border-radius:.5rem;
 }
 #workspace-assistant .bridge-photo-review button {
@@ -414,11 +415,56 @@ dialog.bridge-learning { max-width: 33rem; width: calc(100% - 3rem); box-sizing:
 }
 #workspace-assistant :is(.bridge-edit-scan,.bridge-photo-review)[hidden] { display:none!important; }
 #workspace-assistant .bridge-photo-review textarea { font-size:1rem; }
+#workspace-assistant :is(.chat-form,.bridge-photo-review) textarea {
+  min-width:0; max-width:100%; resize:none; white-space:pre-wrap; overflow-wrap:anywhere; overflow-x:hidden;
+}
+#workspace-assistant .bridge-script-editor {
+  display:flex; align-items:center; flex-wrap:wrap; gap:.4rem; margin:0 0 .8rem;
+  font:500 .82rem/1.4 system-ui,sans-serif; color:#425d7e;
+}
+#workspace-assistant .bridge-photo-review .bridge-script-editor { flex:1 1 24rem; min-width:0; margin:0; }
+#workspace-assistant .bridge-script-editor button {
+  flex:0 1 auto; min-width:0; min-height:44px; padding:.4rem .62rem; margin:0;
+  background:white; color:#0a417d; border:1px solid #b2c9e6; border-radius:.65rem;
+  font:650 .9rem/1.25 system-ui,sans-serif; white-space:nowrap; cursor:pointer;
+}
+#workspace-assistant .bridge-script-editor button:is(:hover,:focus-visible) { background:#e5efff; }
+#workspace-assistant .bridge-script-editor button[aria-pressed=true] {
+  color:white; border-color:#083d80; background:#083d80;
+}
+#workspace-assistant .bridge-script-pad:not([hidden]) {
+  display:grid; grid-template-columns:repeat(6,minmax(0,1fr)); gap:.25rem; width:100%; max-width:25rem;
+}
+#workspace-assistant .bridge-script-pad button { padding:0; font-size:1.35rem; }
+#workspace-assistant .bridge-composer-scripts {
+  gap:.25rem; margin:0; justify-content:flex-end; container-type:inline-size;
+}
+#workspace-assistant .bridge-composer-scripts + label { font-size:0; line-height:0; }
+#workspace-assistant .bridge-composer-scripts > span:first-child {
+  margin-right:auto; font:700 .75rem/1.2 system-ui,sans-serif; color:#3e5774;
+}
+#workspace-assistant .bridge-composer-scripts > span:not(:first-child) { display:none; }
+#workspace-assistant .bridge-composer-scripts > button {
+  padding:.25rem .5rem; min-height:36px; font-size:.8rem; border-radius:.6rem;
+}
+#workspace-assistant .bridge-composer-scripts .bridge-script-pad {
+  flex-basis:100%; margin-block:.1rem .3rem;
+}
+@container (max-width:21rem) {
+  #workspace-assistant .bridge-composer-scripts > button { font-size:.75rem; padding-inline:.35rem; }
+}
+@container (max-width:19rem) {
+  #workspace-assistant .bridge-composer-scripts > span:first-child { display:none; }
+  #workspace-assistant .bridge-composer-scripts > button { flex:1; }
+}
+@media (min-width:800px) {
+  #workspace-assistant .bridge-script-pad:not([hidden]) { grid-template-columns:repeat(12,minmax(0,1fr)); max-width:37rem; }
+}
 #workspace-assistant .chat-message.assistant:has(.bridge-photo-review:not([hidden])) {
   width:100%; min-width:0; box-sizing:border-box;
 }
 #workspace-assistant .bridge-photo-review .bridge-compare-photo {
-  display:grid; justify-items:center; gap:.3rem; width:100%; margin:0 0 .65rem; padding:.4rem;
+  display:grid; justify-items:center; gap:.3rem; width:100%; margin:0; padding:.4rem;
   color:#0a417d; background:#fff; border:1px solid #c1d5ef; font-size:.8rem; cursor:zoom-in;
 }
 #workspace-assistant .bridge-compare-photo img {

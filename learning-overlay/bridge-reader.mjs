@@ -1,4 +1,5 @@
 import {mountMessageActions} from './bridge-message-actions.mjs';
+import {scriptEditor,mountComposerScripts} from './bridge-script-editor.mjs';
 import {referenceAnswer} from './bridge-reference.mjs';
 import {mountPeriodic} from './bridge-periodic.mjs';
 import {mountAttachments} from './bridge-attach.mjs';
@@ -16,6 +17,9 @@ import {FILE_LIMIT,TEXT_LIMIT,IMAGE_ACCEPT,cleanText,fileType,checkDocx,transcri
 import {conversionPlan} from './bridge-conversions.mjs';
 import {cardPlan} from './bridge-cards.mjs';
 import {energyGuide} from './bridge-energy-guides.mjs';
+import {physicalGuide} from './bridge-physical-guides.mjs';
+import {compositionGuide} from './bridge-composition-guides.mjs';
+import {conceptGuide,quantumHelp} from './bridge-concept-guides.mjs';
 import {stoichGuide} from './bridge-stoich-guides.mjs';
 import {analysisGuide,continuedAnalysis} from './bridge-analysis-guides.mjs';
 import {heatPlan} from './bridge-heat.mjs';
@@ -44,6 +48,7 @@ export function setupFor(value){
   // A multi-part question needs one guide for all its targets. Match these
   // before individual skills such as dilution, heat transfer or percent yield.
   const lesson=cardPlan(cards.get(key(text)))||reviewPlan(text)||explainTitration(text)||
+    conceptGuide(text)||compositionGuide(text)||physicalGuide(text)||
     analysisGuide(text)||energyGuide(text)||stoichGuide(text)||
     heatPlan(text)||quantityPlan(text)||conversionPlan(text);
   return withBalance(lesson,text);
@@ -123,7 +128,7 @@ export async function planFor(value,lookup=findPrinted,suggest){
   if(/\b(?:mix(?:es|ed|ing)?|combin(?:e[ds]?|ing)|poured)\b/i.test(text)&&
     /\b(?:equilibrium|final|mixture)\s+temperature\b/i.test(text)&&
     (text.match(/(?:°\s*C|degrees? Celsius)/gi)||[]).length>=2){
-    return {prompt:'Which samples exchange heat? Check their amounts, starting temperatures and whether any heat escapes.'};
+    return physicalGuide(text)||{prompt:'Which samples exchange heat? Check their amounts, starting temperatures and whether any heat escapes.'};
   }
   return setupFor(text);
 }
@@ -159,7 +164,7 @@ function confirmPhoto(proposed,{update,instruction='',analysis,lookup,lesson},in
       edit.rows=5;edit.spellcheck=false;
       edit.addEventListener('keydown',e=>e.stopPropagation());
       label.append(edit);
-      panel.append(label);
+      panel.append(label,scriptEditor(edit));
     }
     const limit=TEXT_LIMIT-(instruction.trim().length?instruction.trim().length+2:0);
     const status=element('p');
@@ -329,6 +334,8 @@ async function referenceHelp(text,lesson,previous){
 }
 
 function followup(text,lesson){
+  const quantum=quantumHelp(text);
+  if(quantum)return coaching(quantum,lesson);
   const conversation=conversationReply(text,Boolean(lesson));
   if(conversation)return coaching({prompt:conversation},lesson);
   const precision=precisionHelp(text,lesson?.source,lesson?.plan);
@@ -431,7 +438,7 @@ function workReview(text,info,options,update,confirm){
     });
     field.addEventListener('keydown',e=>e.stopPropagation());
     review.hidden=!confirm;edit.hidden=confirm;
-    review.append(label,use,status);
+    review.append(label,scriptEditor(field),use,status);
     edit.className='bridge-edit-scan';
     reply.append(edit,review);
   }};
@@ -450,14 +457,15 @@ async function readAttachment({text,instruction,existing,interpretation,analysis
   const parts=calculator?null:splitAttempt(text);
   const caption=parts?.question||instruction;
   const work=parts?.work||text;
-  if(!calculator&&!parts&&!existing&&!interpretation&&!wordProblem(instruction)&&text.length<=250){
+  const problemText=wordProblem(text)||Boolean(conceptGuide(text));
+  if(!calculator&&!parts&&!existing&&!interpretation&&!problemText&&!wordProblem(instruction)&&text.length<=250){
     const prior=previousLesson()?.bridgeReference;
     const lookup=value=>referenceHelp(value,lesson,prior);
     const reference=await lookup(text);
     if(reference&&fromImage&&update&&(analysis?.uncertain||analysis?.review))return confirmPhoto(text,{...scan,lookup});
     if(reference)return update?workReview(text,reference,{lookup,lesson,instruction},update,analysis?.uncertain):reference;
   }
-  if(!calculator&&!parts&&(existing||interpretation||wordProblem(text)||fromImage&&analysis?.review||continuedAnalysis(text,lesson))){
+  if(!calculator&&!parts&&(existing||interpretation||problemText||fromImage&&analysis?.review||continuedAnalysis(text,lesson))){
     const guide=await guideFor(text,existing,interpretation,scan);
     if(guide){
       const precision=precisionHelp(instruction,text,existing?.bridgePlan);
@@ -772,8 +780,51 @@ function mountReader(form){
       extracted?'Check the exponents and units before sending.':
       'No text found. Open Review to type it or try a clearer image.';
   }
+  let readerModule,attempt=0,away=false;
+  function loadReader(){
+    // A failed module request may be cached by the browser. Retry only
+    // on demand, with a fresh URL, and share any in-flight import.
+    if(!readerModule){
+      const retry=attempt?'?v=retry'+attempt:'';
+      attempt++;
+      readerModule=import(asset+'reader-deps.mjs'+retry).catch(error=>{
+        readerModule=null;
+        throw error;
+      });
+    }
+    return readerModule;
+  }
+  async function prepareReader(){
+    if(away||navigator.connection?.saveData)return;
+    if(navigator.onLine===false){
+      window.addEventListener('online',prepareReader,{once:true});
+      return;
+    }
+    if(document.hidden){
+      document.addEventListener('visibilitychange',prepareReader,{once:true});
+      return;
+    }
+    try{
+      const reader=await loadReader();
+      if(!away&&!reading&&await reader.warmReader())performance.mark('bridge-reader-ready');
+    }catch{
+      // Startup is optional. File selection can still retry the reader.
+    }
+  }
+  window.addEventListener('pagehide',()=>{
+    away=true;
+    void readerModule?.then(reader=>reader.discardReader(),()=>{});
+  });
+  window.addEventListener('pageshow',event=>{
+    if(event.persisted){away=false;void prepareReader();}
+  });
   async function ocr(data,{id,signal},source){
-    const {readImage}=await import(asset+'reader-deps.mjs');
+    const loading=readerModule;
+    const {readImage}=await loadReader().catch(error=>{
+      signal.throwIfAborted();
+      if(!loading)throw error;
+      return loadReader();
+    });
     signal.throwIfAborted();
     return readImage(data,{signal,source,onAnalysis:details=>{
       if(valid(id)&&!edited)analysis=details;
@@ -916,7 +967,7 @@ function mountReader(form){
         work.signal.throwIfAborted();
         if(kind==='docx'){
           checkDocx(bytes);
-          const {readDocx}=await import(asset+'reader-deps.mjs');
+          const {readDocx}=await import(asset+'docx.mjs');
           setText(work.id,await readDocx(bytes));
         }else{
           const pdfjs=await import(asset+'pdf.mjs');
@@ -1007,7 +1058,7 @@ function mountReader(form){
   commands.append(explain,similar);
   const field=makeLabel('Attachment text',text.id);
   field.append(count);
-  body.append(imagePreview,notice,pageConfig,field,text,commands,results);
+  body.append(imagePreview,notice,pageConfig,field,text,scriptEditor(text),commands,results);
   review.append(heading,body);
   panel.append(card,state,review);
   composer.closest('label').after(panel);
@@ -1017,6 +1068,7 @@ function mountReader(form){
   mountCalculator(host,form);
   mountPeriodic(host,form);
   mountMessageActions(host,form);
+  mountComposerScripts(composer);
   const reset=form.querySelector('.clear-chat');
   reset?.addEventListener('click',clear);
   // Move the existing control only after all workspace listeners are attached.
@@ -1121,6 +1173,10 @@ function mountReader(form){
       else if(composer.value===message)composer.value=original;
     });
   },true);
+  // Start only once the chat, composer and attachment controls are usable.
+  // A student may open the picker long after the idle reader was released.
+  picker.addEventListener('click',prepareReader);
+  void prepareReader();
   return true;
 }
 if(host){

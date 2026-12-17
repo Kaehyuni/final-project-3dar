@@ -1,5 +1,5 @@
 import {createWorker} from 'tesseract.js';
-import {extractRawText} from 'mammoth/mammoth.browser';
+import {readerStartup} from './bridge-reader-start.mjs';
 import {subscriptCandidates,restoreSubscripts} from './bridge-subscripts.mjs';
 import {pictureRows,restoreNotation} from './bridge-notation.mjs';
 import {calculatorDisplay,readDisplay,enhanceContrast,checkDivisions,loweredDigit} from './bridge-ocr.mjs';
@@ -103,17 +103,11 @@ async function interpret(worker,source,data,signal){
     return {text:data.text,calculator:false,confidence:data.confidence,uncertain:true};
   }finally{if(scan)scan.width=scan.height=0;}
 }
-const prefix='/js/bridge-reader-assets/';
+const reader=readerStartup(createWorker);
+export const warmReader=reader.warm;
+export const discardReader=reader.discard;
 export async function readImage(image, {signal,onProgress,source,onAnalysis}={}) {
-  const worker=await createWorker('eng',1,{
-    workerPath:prefix+'worker.min.js',
-    corePath:prefix,
-    langPath:prefix,
-    workerBlobURL:false,
-    // No IndexedDB cache for this feature. The browser can cache static assets as usual.
-    cacheMethod:'none',
-    logger: data=>{if(data.status==='recognizing text'&&!signal?.aborted)onProgress?.(data.progress);}
-  });
+  const worker=await reader.acquire(signal,onProgress);
   const abandon=()=>{void worker.terminate().catch(()=>{});};
   let abort;
   const cancelled=new Promise((_,reject)=>{
@@ -122,6 +116,7 @@ export async function readImage(image, {signal,onProgress,source,onAnalysis}={})
   try{
     signal?.throwIfAborted();
     signal?.addEventListener('abort',abort,{once:true});
+    onProgress?.(0);
     const result=await Promise.race([worker.recognize(image,{},{text:true,blocks:true}),cancelled]);
     const data=result.data;
     const {text,...analysis}=source?await Promise.race([interpret(worker,source,data,signal),cancelled]):
@@ -130,7 +125,4 @@ export async function readImage(image, {signal,onProgress,source,onAnalysis}={})
     onAnalysis?.(analysis);
     return text;
   }finally{signal?.removeEventListener('abort',abort);abandon();}
-}
-export async function readDocx(bytes) {
-  return (await extractRawText({arrayBuffer:bytes})).value;
 }

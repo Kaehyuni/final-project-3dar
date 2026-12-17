@@ -14,7 +14,7 @@ const show=x=>typeof x==='number'?String(Number(x.toPrecision(7))):x;
 const value=(x,unit)=>show(x)+' '+unit;
 const report=(x,digits=3)=>x.toPrecision(digits);
 
-function guide(prompt,problem){
+export function guide(prompt,problem){
   const steps=[],example={problem,steps:[]};
   function add(title,hint,formula,row,worked){
     steps.push({title,hint,formula,rows:[row]});
@@ -57,11 +57,11 @@ function guide(prompt,problem){
 }
 
 const gasPrompt='Use the ideal gas law with pressure in atm, volume in L and temperature in K. Keep extra digits until the final answers.';
-function atmospheres(g,pressure){
+export function atmospheres(g,pressure){
   return g.factor('Convert pressure to atmospheres','Use 760 mmHg per atmosphere. Cancel mmHg.',
     'P(atm) = P(mmHg) ÷ 760',pressure,'mmHg','atm',1,760);
 }
-function gasRT(g,celsius){
+export function gasRT(g,celsius){
   const kelvin=g.calculate('Convert temperature to kelvin','Add the exact scale offset. Only use absolute temperature in the gas law.',
     'T(K) = T(°C) + 273.15',[['Celsius temperature','°C',celsius],['Offset','°C',273.15]],'+','K');
   return g.calculate('Multiply the gas constant by temperature','Use R = 0.082057 L·atm/(mol·K). The kelvin units cancel.',
@@ -86,7 +86,7 @@ function nitrogen(text){
 
 // Matched temperature and water vapor pressure pairs for the reference.
 const water=[[20,17.5],[30,31.8],[15,12.8],[18,15.5]];
-function oxygen(text){
+export function oxygen(text){
   const sample=practice(text,i=>{
     const [t,vapor]=water[i%water.length];
     return [t.toFixed(1),vapor,(741+i).toFixed(1),315+2*i];

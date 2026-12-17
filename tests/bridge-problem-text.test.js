@@ -77,6 +77,31 @@ test('balance requests keep the skeleton verbatim without inventing coefficients
   }
 });
 
+test('keep principal energy levels and wrapped rate comparisons with the given quantities',()=>{
+  const transition='An electron drops from the n\n\n= 4 energy level to the\nn = 2 energy level.';
+  const constants='Use the Rydberg constant (Ry; = 2.179 × 10⁻¹⁸ J).';
+  const goal='Find the wavelength of the photon.';
+  assert.deepEqual(extract([transition,constants,goal].join(' ')),{given:[transition,constants],asked:[goal]});
+  for(const levels of ['n = 4 to n = 2','m = 4 energy level to the m = 2 energy level']){
+    const asked='Calculate the wavelength in nm of a photon emitted';
+    const given='a hydrogen electron drops from '+levels;
+    assert.deepEqual(extract(asked+' when '+given+'.'),{given:[given],asked:[asked]});
+  }
+  const reference='Under the same conditions, helium (He,\nmolar mass = 4.003 g/mol) effuses 4.58 times\nfaster than the unknown gas.';
+  assert.deepEqual(extract(reference+' Find its molar mass.'),{given:[reference],asked:['Find its molar mass.']});
+});
+
+test('keep the stem of conceptual questions and exclude multiple-choice answers',()=>{
+  const ion='Consider a ground-state Fe³⁺ ion, which is found in rust.';
+  const task='Which statement is incorrect?';
+  assert.deepEqual(extract(ion+' '+task+'\nA) The ion has 5 electrons.'),{given:[ion],asked:[task]});
+  const list='A main-group element in Period 3 has these successive ionization energies.';
+  const rank='What is its identity, and\nwhich choice ranks the isoelectronic species X²⁺ and O²⁻ in order of increasing radius?';
+  assert.deepEqual(extract(list+' '+rank),{given:[list],asked:[rank]});
+  const tuples='Which set of quantum numbers (n, ℓ, mℓ, ms) is NOT allowed?';
+  assert.deepEqual(extract(tuples+'\nA) (2, 1, 1, ½)'),{given:['quantum numbers (n, ℓ, mℓ, ms)'],asked:[tuples]});
+});
+
 test('mixed questions preserve the full question when the target encloses a measurement',()=>{
   const q='What volume in mL of 0.250 M KCl contains 0.0500 mol KCl?';
   assert.deepEqual(extract(q),{given:['0.250 M KCl contains 0.0500 mol KCl'],asked:[q]});

@@ -52,7 +52,7 @@ export function mountPhoneControls(host,form,tools,practice){
   const toggle=document.createElement('button');
   toggle.type='button';
   toggle.className='bridge-math-toggle';
-  toggle.textContent='x²';
+  toggle.textContent='±';
   toggle.setAttribute('aria-label','Math symbols');
   math.id ||= 'bridge-math-symbols';
   toggle.setAttribute('aria-controls',math.id);

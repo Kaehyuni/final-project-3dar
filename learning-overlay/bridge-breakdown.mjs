@@ -5,7 +5,7 @@ import {termsFor} from './bridge-glossary.mjs';
 // concept questions, resource navigation and unrelated tutoring alone.
 export function wordProblem(text){
   if(/^(?:why\b|explain why\b|how does\b|define\b|give me\b|what is (?:an? )?(?:atom|molecule|molarity|density)\?)/i.test(text))return false;
-  return /\d/.test(text)&&/\b(?:moles?|molar\w*|titr\w*|equilibrium|solut\w*|acid|base|density|gas|pressure|dilut\w*|specific heat|enthalpy|temperature|photons?|wavelengths?|electrons?|atoms?|grams?|molecules?|yield|calorim\w*)\b|\d\s*(?:m?M|[mµμ]?mol|mL|k?J|g\/mol|atm|kPa|°C)\b/i.test(text)
+  return /\d/.test(text)&&/\b(?:moles?|molar\w*|titr\w*|equilibrium|solut\w*|acid|base|density|gas|pressure|dilut\w*|specific heat|enthalpy|temperature|photons?|wavelengths?|electrons?|atoms?|grams?|molecules?|yield|calorim\w*)\b|\d\s*(?:m?M|[mµμ]?mol|mL|k?J|g\/mol|amu|atm|kPa|°C)\b/i.test(text)
     &&/(?:\?|(?:^|\s)(?:find|determine|calculate|balance|convert|estimate|how many|how much|solve for|compute|predict)\b)/i.test(text);
 }
 
@@ -32,9 +32,9 @@ export function formatIndices(paragraph){
     const text=child.data;
     const fragments=[];
     let cursor=0;
-    for(const match of text.matchAll(/(?<![\p{L}\p{N}_])(?:C_xH_yO_z|(?:q|ΔH°?)_(?:soln|surr|sys|cal|rxn|f)|T_[if])(?![\p{L}\p{N}_])/gu)){
+    for(const match of text.matchAll(/(?<![\p{L}\p{N}_])(?:C_xH_yO_z|(?:q|ΔH°?)_(?:soln|surr|sys|cal|rxn|f)|T_[if]|R_H)(?![\p{L}\p{N}_])/gu)){
       const group=node('span','','bridge-symbol');
-      for(const [,base,index] of match[0].matchAll(/([^_]+)_([a-z]+)/g)){
+      for(const [,base,index] of match[0].matchAll(/([^_]+)_([a-zH]+)/g)){
         const sub=node('sub',index);
         if(index.length===1)sub.className='bridge-variable';
         group.append(/^[CHO]$/.test(base)?base:node('i',base),sub);
@@ -48,7 +48,7 @@ export function formatIndices(paragraph){
 
 // Mark quantities in place so the reader can see the associated substance,
 // condition, sign and units. Insert only text, including for pasted markup.
-const measurement=/(?<![\p{L}\p{N}_.])[+−-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+−-]?\d+|\s*[×x]\s*10(?:\^[+−-]?\d+|[⁺⁻⁰-⁹]+))?\s*(?:%|°[CF]|(?:[μµmk]?mol|[μµmk]?g|[μµm]?L|[μµm]?M|k?J|[kM]?Pa|atm|torr|mmHg|K|[ncmµμ]?m[²³]?|u|Hz|mol(?:es?)?|grams?|liters?|milliliters?)(?:\/(?:mol|[mµμ]?L|g|K|cm³|\(g[·⋅]°C\)))?)(?![\p{L}\p{N}])/gu;
+const measurement=/(?<![\p{L}\p{N}_.])[+−-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+−-]?\d+|\s*[×x]\s*10(?:\^[+−-]?\d+|[⁺⁻⁰-⁹]+))?\s*(?:%|°[CF]|(?:[μµmk]?mol|[μµmk]?g|[μµm]?L|[μµm]?M|k?J|[kM]?Pa|atm|torr|mmHg|K|[ncmµμ]?m[²³]?|amu|u|Hz|mol(?:es?)?|grams?|liters?|milliliters?)(?:\/(?:mol|[mµμ]?L|g|K|cm³|\(g[·⋅]°C\)))?)(?![\p{L}\p{N}])/gu;
 function excerpt(text){
   const p=node('p');
   let cursor=0;

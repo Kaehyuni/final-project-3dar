@@ -6,7 +6,7 @@ const goalLabel=/^(?:asked|unknown|target|goal|find|question|solve for)\s*[:=]|^
 const dataLabel=/^(?:givens?|knowns?|data|measurements|(?:initial|final|starting|ending)\s+(?:mass|volume|temperature|pressure|concentration)|molar mass|specific heat|concentration|[a-zΔ][\w₀-₉Δₐ-ₜ ]{0,12})\s*[:=]/i;
 // Subscripts, coefficients, chapter numbers and rounding instructions are
 // not measured quantities. Look for an amount followed by a unit or entity.
-const number=/(?<![\p{L}\p{N}_.)])[-+−]?(?:\d+(?:\.\d*)?|\.\d+)(?:e[-+−]?\d+)?(?=\s*(?:[×x]\s*10|%|°|º|(?:[µμnmk]?(?:mol|g|L|M|J|Pa|Hz)|[cknmµμ]?m[²³]?|K|atm|mmHg|torr|u|eV|k?cal|minutes?|seconds?|hours?|[smh]|moles?|grams?|liters?|milliliters?|degrees?|atoms?|electrons?|protons?|neutrons?|particles?|ions?|molecules?|formula units?|structures?|structural observations|drawings|diagrams)(?![\p{L}\p{N}])))/iu;
+const number=/(?<![\p{L}\p{N}_.)])[-+−]?(?:\d+(?:\.\d*)?|\.\d+)(?:e[-+−]?\d+)?(?=\s*(?:[×x]\s*10|%|°|º|(?:[µμnmk]?(?:mol|g|L|M|J|Pa|Hz)|[cknmµμ]?m[²³]?|K|atm|mmHg|torr|amu|u|eV|k?cal|minutes?|seconds?|hours?|[smh]|moles?|grams?|liters?|milliliters?|degrees?|atoms?|electrons?|protons?|neutrons?|particles?|ions?|molecules?|formula units?|structures?|structural observations|drawings|diagrams)(?![\p{L}\p{N}])))/iu;
 const condition=/\b(?:assum\w*|constant|fixed|excess|same (?:conditions|P and T|pressure|temperature|balanced reaction)|limiting (?:reactant|reagent)|dry pure product|effus\w*|sealed rigid tank|complet(?:e|ely|ion)|neutralization|equivalence|initial|final|standardized|vaporized|heated|cooled|warms?|cools?|increases?|decreases?|before|after|lone pairs?|bonded atoms?|dissolv\w*|submerged|no (?:heat|gas|mass)|without (?:reaction|loss))\b/i;
 const formula=/(?:→|⟶|->|=>|\b(?:[A-Z][a-z]?[0-9₀-₉]*){2,}(?=\W|$))/;
 function instruction(text){
@@ -17,7 +17,11 @@ function instruction(text){
 const solution=/(?:^|[\n\r?!;.]|[ \t]{2,})\s*(?:[#>*-]+\s*)?(?:(?:final |correct |worked |sample |my )?(?:answers?(?: key)?|solutions?|explanations?|reasoning|calculations?|work(?:ed example)?)\s*(?:[:=]|\r?\n|$)|(?:the |my )?(?:correct |final )?(?:answer|result|correct (?:option|choice)) (?:is|was)\b|(?:answer key|worked (?:solution|example)|your worksheet|BridgeAssist|answer choices|multiple choice)\b)/i;
 
 const bare=s=>s.replace(label,'').trim();
+// These quantum numbers are unitless. Keep the original notation even if
+// an italic n was scanned as m beside the words "energy level".
+const levels=/\b(?:[nm]\s*=\s*\d+\s+energy\s+level\b|n\s*=\s*\d+\s*(?:(?:down |up )?to\b|→|->)\s*(?:n\s*=\s*)?\d+\b)/i;
 const known=s=>/\b(?:(?:mass|atomic) number \d+|ions? with charge|atoms? of [a-z]+-\d+|(?:two|three|four|five) times the molar mass|recorded \d+)\b/i.test(s)||dataLabel.test(s)||condition.test(s)||formula.test(s)||number.test(s)||
+  levels.test(s)||/\b(?:ground[- ]state|ionization energies|period [1-7]|\d+\s+times\s+(?:faster|slower|as))\b/i.test(s)||
   /\b(?:multiplies|multiplied|divides|divided|correction|factor)\b[^.?!]*\b(?:by|of|is)\s*[−+.-]?\d/i.test(s);
 const startsTask=s=>request.test(bare(s))||goalLabel.test(s)||/^[^=,;?]{1,30}=\s*\?$/.test(s);
 // A fractional coefficient and a signed energy in a thermochemical
@@ -37,12 +41,24 @@ function* sentences(text){
     // A flat paste can put a numbered item directly after a measurement.
     // Keep the number with its own item without splitting “500. J”.
     if(!m[0]&&!startsTask(next)&&!thermoData(next))continue;
+    // A damaged index or charge can look like punctuation inside a
+    // constant or a list. Keep the uncertain symbol visible for review.
+    if(m[0]===';'&&/\([^()]*$/.test(part)&&/^=\s*\d/.test(next))continue;
+    if(m[0]==='?'&&/\b(?:ionic|isoelectronic)\b/i.test(part)&&/^in order of\b/i.test(next))continue;
     if(m[0]==='.'){
       if(/^(?:(?:question|part|problem)\s+)?(?:[a-z]|\d{1,3})\.$/i.test(part))continue;
       // A decimal point can indicate significant figures in “500. J”.
-      if(/\d\.$/.test(part)&&/^(?:mL|L|mol|k?J|k?g|K|k?Pa|atm|°[CF])\b/.test(next))continue;
+      if(/\d\.$/.test(part)&&/^(?:mL|L|mol|k?J|k?g|K|k?Pa|atm|mmHg|torr|amu|°[CF])\b/.test(next))continue;
     }
     if(m[0].endsWith('\n')&&/^(?:\(?\d{1,3}[.)]|[a-z][.)])$/i.test(part))continue;
+    // OCR can split a level at its equals sign or wrap a reference
+    // measurement inside parentheses, e.g. "helium (He,\nmolar mass = …)".
+    if(m[0].endsWith('\n')&&(
+      (/\b[nm]$/i.test(part)&&/^=\s*\d/.test(next))||
+      (/\b(?:from|to|the)$/i.test(part)&&/^[nm]\s*=\s*\d/i.test(next))||
+      (/\([^()]*$/.test(part)&&dataLabel.test(next)&&next.includes(')'))||
+      (/\btimes$/i.test(part)&&/^(?:faster|slower|as)\b/i.test(next))||
+      (/,\s*and$/i.test(part)&&/^which\b/i.test(next))))continue;
     if(m[0].endsWith('\n')&&!/\n\s*\n/.test(m[0])&&!label.test(next)&&
       !dataLabel.test(next)&&!startsTask(next)&&!instruction(part)&&!instruction(next)&&
       !/^(?:given|asked|knowns?|data|unknown|question)\s*:?$/i.test(part)&&
@@ -58,6 +74,7 @@ function taskParts(sentence){
   if(!startsTask(sentence)){
     for(const m of sentence.matchAll(/[,;:]\s+|\s+(?=(?:how (?:many|much)|what|which)\b)/gi)){
       const tail=sentence.slice(m.index+m[0].length);
+      if(/^which (?:is|are)\b/i.test(tail)&&sentence.endsWith('.'))continue;
       if(startsTask(tail))return [sentence.slice(0,m.index),tail];
     }
   }
@@ -73,7 +90,9 @@ function embedded(task){
   // the substance attached to the measured amount, even when it is last.
   const relation=body.match(/^(.+?) (?:for|are in) (one mole of .+|.+(?:→|->|⟶).+)\?$/i);
   if(relation)return [relation[2],task.slice(0,offset+relation[1].length)];
-  const match=number.exec(body);
+  const tuple=body.match(/\bquantum numbers\s*\([^()]{1,50}\)/i);
+  if(tuple&&/^which\b/i.test(body))return [tuple[0],task];
+  const match=number.exec(body)||levels.exec(body);
   if(!match)return ['',task];
   const lead=body.slice(0,match.index);
   // Prefer a predicate such as “are in” to the “of” in “moles of NaCl”.
@@ -83,7 +102,7 @@ function embedded(task){
     const end=offset+tail.index;
     const prefix=task.slice(0,end);
     const given=task.slice(end+tail[0].length).replace(/[?.;]$/,'').trim();
-    if(number.test(given)){
+    if(number.test(given)||levels.test(given)){
       if(/\b(?:are needed|is needed|contains?|must be|do you need|should be)\b/i.test(given))return [given,task];
       return [given,prefix];
     }
